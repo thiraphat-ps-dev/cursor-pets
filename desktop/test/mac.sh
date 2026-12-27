@@ -21,9 +21,10 @@ rm -rf "/tmp/a-$arch"; mkdir "/tmp/a-$arch"; cp -R "/tmp/m-$arch/Cursor Pets.app
 app="/tmp/a-$arch/Cursor Pets.app"
 codesign --verify --deep --strict "$app"; codesign -dv "$app" 2>&1 | grep -E 'Signature|Identifier'
 echo "needs macOS $(plutil -extract LSMinimumSystemVersion raw "$app/Contents/Info.plist"), $(lipo -archs "$app/Contents/MacOS/Cursor Pets")"
-/tmp/pointer & "$app/Contents/MacOS/Cursor Pets" "--self-test=$PWD/check/$arch" & pid=$!
+/tmp/pointer & "$app/Contents/MacOS/Cursor Pets" "--self-test=$PWD/check/$arch" 2> "check/$arch-errors.txt" & pid=$!
 sleep 7; screencapture -x "check/$arch-screen.png" || true
 for _ in $(seq 30); do [ -e "check/$arch/placing" ] && break; sleep 1; done; sleep 1; screencapture -x "check/$arch-placing.png" || true; /tmp/pointer click; sleep 5; screencapture -x "check/$arch-home.png" || true
 for _ in $(seq 40); do kill -0 $pid 2>/dev/null || break; sleep 1; done
 if kill -0 $pid 2>/dev/null; then echo "The app did not finish"; kill $pid; exit 1; fi
-wait; node test/verify.mjs "check/$arch/result.json"
+wait; cat "check/$arch-errors.txt"; if grep -E "TypeError|ReferenceError|UnhandledPromise" "check/$arch-errors.txt"; then echo "The app reported an error"; exit 1; fi
+node test/verify.mjs "check/$arch/result.json"

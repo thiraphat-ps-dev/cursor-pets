@@ -128,6 +128,7 @@ function selfTest(){
 }
 
 function menu(){
+  const friends=conf.pals.filter(id=>pets[id]); // none until the page has sent its list
   const who=f=>Object.entries(pets).filter(([,p])=>f(p)).map(([id,p])=>({label:t(p.en,p.th),type:'radio',checked:conf.pet===id,click:()=>save({pet:id})}));
   const box=(label,k)=>({label,type:'checkbox',checked:conf[k],click:i=>save({[k]:i.checked})});
   // friends: up to two walk along
@@ -147,8 +148,8 @@ function menu(){
     {type:'separator'},
     {label:t('Follower','ตัวละคร'),submenu:groups(who)},
     {label:t('Pick one for me','สุ่มตัวให้หน่อย'),click:()=>save({pet:any(Object.keys(pets).filter(id=>id!==conf.pet))})},
-    {label:t('Friends (up to 2)','เพื่อน (ชวนได้ 2 ตัว)'),submenu:[...conf.pals.map(id=>({label:t(`Send ${pets[id].en} home`,`ให้${pets[id].th}กลับบ้าน`),click:()=>save({pals:conf.pals.filter(p=>p!==id)})})),
-      ...(conf.pals.length===1?[{type:'separator'}]:[]),...(conf.pals.length<2?groups(f=>Object.keys(pets).filter(id=>f(pets[id])&&!conf.pals.includes(id)).map(pal)):[])]},
+    {label:t('Friends (up to 2)','เพื่อน (ชวนได้ 2 ตัว)'),submenu:[...friends.map(id=>({label:t(`Send ${pets[id].en} home`,`ให้${pets[id].th}กลับบ้าน`),click:()=>save({pals:conf.pals.filter(p=>p!==id)})})),
+      ...(friends.length===1?[{type:'separator'}]:[]),...(friends.length<2?groups(f=>Object.keys(pets).filter(id=>f(pets[id])&&!conf.pals.includes(id)).map(pal)):[])]},
     {label:t('Clothes','แต่งตัว'),enabled:!!wear.length,submenu:wear},
     {label:t('Home','บ้าน'),enabled:conf.on&&!!den,submenu:!den?[]:conf.home?[{label:conf.home.live?t('Come with me','มากับฉัน'):t(`Go to the ${den[0]}`,`ไป${den[1]}`),click:()=>save({home:{...conf.home,live:!conf.home.live}})},
       {label:t(`Move the ${den[0]}…`,`ย้าย${den[1]}…`),click:startPlacing},{label:t(`Put the ${den[0]} away`,`เก็บ${den[1]}`),click:()=>save({home:null})}]:[{label:t(`Place the ${den[0]}…`,`วาง${den[1]}…`),click:startPlacing}]},
