@@ -1,0 +1,33 @@
+{
+  "name": "cursor-pets",
+  "productName": "Cursor Pets",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Small pets that follow your mouse across the whole desktop",
+  "author": "Thiraphat Phutson",
+  "license": "MIT",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --publish never"
+  },
+  "dependencies": { "uiohook-napi": "1.5.5" },
+  "devDependencies": { "electron": "45.8.2", "electron-builder": "26.18.0" },
+  "build": {
+    "appId": "dev.thiraphat.cursorpets",
+    "npmRebuild": false,
+    "asarUnpack": ["**/node_modules/uiohook-napi/**"],
+    "files": ["main.js", "preload.js", "overlay.html", "overlay.js", "pets.js", "icons/*", "THIRD-PARTY.md", "licenses/*"],
+    "electronFuses": { "runAsNode": false, "enableNodeOptionsEnvironmentVariable": false, "enableNodeCliInspectArguments": false },
+    "win": { "target": [{ "target": "nsis", "arch": ["x64"] }], "icon": "icons/512.png", "artifactName": "Cursor-Pets-windows-setup.${ext}" },
+    "mac": {
+      "target": [{ "target": "dmg", "arch": ["arm64", "x64"] }],
+      "icon": "icons/512.png",
+      "category": "public.app-category.entertainment",
+      "identity": "-",
+      "hardenedRuntime": false,
+      "artifactName": "Cursor-Pets-mac-${arch}.${ext}",
+      "extendInfo": { "LSUIElement": true }
+    }
+  }
+}

@@ -1,0 +1,17 @@
+// Reads what the app wrote down in its self-test and decides whether it really followed the mouse.
+import {readFileSync} from 'node:fs';
+const r=JSON.parse(readFileSync(process.argv[2],'utf8')),l=r.log.filter(e=>!e.error),late=l.slice(8),span=k=>Math.max(...late.map(e=>e[k]))-Math.min(...late.map(e=>e[k]));
+const modes=[...new Set(l.map(e=>e.mode))];
+console.log(`${r.platform} ${r.arch}, Electron ${r.electron}, display ${r.display.width}x${r.display.height}, click listener ${r.hooked?'on':'off'}, modes ${modes.join(' ')}`);
+const checks={
+  'the page answered every time':l.length===r.log.length&&l.length>=20,
+  'the pet is on screen':late.every(e=>e.visible&&e.shown),
+  'the pointer moved':span('x')>200,
+  'the pointer it saw is the real one':late.filter(e=>Math.hypot(e.x+r.display.x-e.cursor.x,e.y+r.display.y-e.cursor.y)<60).length>late.length*.8,
+  'the pet moved after it':span('px')>100,
+  'the click library loads':r.native===true,
+  'the click listener runs (macOS needs permission first)':r.hooked||r.platform==='darwin',
+  'scrolling reached the pet':r.platform==='darwin'||modes.includes('roll'),
+};
+for(const[k,v]of Object.entries(checks))console.log(v?'ok  ':'FAIL',k);
+process.exit(Object.values(checks).every(Boolean)?0:1);
