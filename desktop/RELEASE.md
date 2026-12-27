@@ -8,7 +8,7 @@ A first test version. It has been opened automatically on GitHub's Mac and Windo
 | Mac with Intel | `Cursor-Pets-mac-x64.dmg` |
 | Windows | `Cursor-Pets-windows-setup.exe` |
 
-The app is not signed with a paid certificate, so your computer warns you the first time.
+On a Mac it needs macOS 13 or later. The app is not signed with a paid certificate, so your computer warns you the first time.
 
 **Mac:** open the disk image and drag Cursor Pets to Applications. Open it once and close the warning. Then go to System Settings → Privacy & Security, scroll down and choose **Open Anyway**. The pet follows the mouse right away. To let it react to clicks, dragging and scrolling, choose **Allow clicks** and turn on Cursor Pets under Accessibility.
 
