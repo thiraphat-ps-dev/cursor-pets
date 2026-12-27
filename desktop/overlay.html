@@ -4,11 +4,15 @@
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src data:">
 <title>Cursor Pets</title>
-<style>html,body{margin:0;height:100%;overflow:hidden;background:transparent}canvas{z-index:1}#cat{z-index:2}</style>
+<style>html,body{margin:0;height:100%;overflow:hidden;background:transparent}canvas{z-index:1}#hback{z-index:0}#cat,#hfront{z-index:2}
+body.placing{background:rgba(20,28,28,.16);cursor:move}#tip{display:none;position:fixed;left:50%;top:9%;transform:translateX(-50%);padding:12px 20px;border-radius:14px;background:#2e2320;color:#fff;font:600 17px/1.4 system-ui,"Leelawadee UI","Thonburi",sans-serif;z-index:4;white-space:nowrap;pointer-events:none}.placing #tip{display:block}</style>
 </head>
 <body>
+<canvas id="hback"></canvas>
 <canvas id="cat"></canvas>
+<canvas id="hfront"></canvas>
 <canvas id="toy"></canvas>
+<div id="tip"></div>
 <script src="pets.js"></script>
 <script src="overlay.js"></script>
 </body>

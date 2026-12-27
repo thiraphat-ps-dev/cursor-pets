@@ -3,6 +3,7 @@ import {readFileSync} from 'node:fs';
 const r=JSON.parse(readFileSync(process.argv[2],'utf8')),l=r.log.filter(e=>!e.error),late=l.slice(8),span=k=>Math.max(...late.map(e=>e[k]))-Math.min(...late.map(e=>e[k]));
 const modes=[...new Set(l.map(e=>e.mode))];
 console.log(`${r.platform} ${r.arch}, Electron ${r.electron}, display ${r.display.width}x${r.display.height}, click listener ${r.hooked?'on':'off'}, modes ${modes.join(' ')}`);
+console.log('home',JSON.stringify(r.home));
 const checks={
   'the page answered every time':l.length===r.log.length&&l.length>=20,
   'the pet is on screen':late.every(e=>e.visible&&e.shown),
@@ -11,6 +12,8 @@ const checks={
   'the pet moved after it':span('px')>100,
   'a friend came along in a party hat':late.every(e=>e.pals===1&&e.hat==='party'),
   'the ball was thrown':late.some(e=>e.ball),
+  'one click put the home down':!!r.home.asked&&!!r.home.clicked&&!r.home.veil&&Math.abs(r.home.x-600)<90,
+  'the cat moved in':r.home.kind==='cat'&&r.home.live&&!!r.home.spot,
   'the click library loads':r.native===true,
   'the click listener runs (macOS needs permission first)':r.hooked||r.platform==='darwin',
   'scrolling reached the pet, when clicks are allowed':!r.hooked||modes.includes('roll'),

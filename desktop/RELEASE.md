@@ -1,8 +1,8 @@
 A test version. Every build is opened automatically on GitHub's Mac and Windows machines, but it has not been used by a person on a Mac yet. Please report what breaks.
 
-New in 0.1.2: 152 followers in twelve groups instead of ten, clothes, up to two friends walking along, a ball, snacks, dancing, and a button that picks a pet for you. Homes are on the web page only.
+New in 0.1.3: homes. Choose Home → Place… from the cat icon and click where it should stand. The pet lives and plays there until you call it back. If you allow clicks, you can also drag the pet in and out. 124 of the 152 followers have a home.
 
-ใหม่ใน 0.1.2: มีให้เลือก 152 ตัวใน 12 หมวด แต่งตัวได้ ชวนเพื่อนมาด้วยได้ 2 ตัว โยนบอล ให้ขนม เต้น และสุ่มตัวได้ ส่วนบ้านยังมีเฉพาะบนหน้าเว็บ
+ใหม่ใน 0.1.3: บ้านสัตว์ เลือก บ้าน → วาง… จากไอคอนแมว แล้วคลิกตรงที่อยากวาง สัตว์จะอยู่และเล่นเองที่นั่นจนกว่าจะเรียกกลับ ถ้าอนุญาตให้แอปรู้จังหวะคลิก จะลากสัตว์เข้าออกบ้านได้ด้วย มีบ้าน 124 จาก 152 ตัว
 
 To update, quit the old version from its icon and install this one over it. Your settings stay.
 

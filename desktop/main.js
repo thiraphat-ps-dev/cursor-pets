@@ -4,17 +4,18 @@
 const {app,BrowserWindow,Tray,Menu,screen,globalShortcut,ipcMain,nativeImage,systemPreferences,dialog,shell}=require('electron');
 const fs=require('node:fs'),path=require('node:path');
 const mac=process.platform==='darwin',HOTKEY='CommandOrControl+Alt+C';
-const DEFAULTS={on:true,pet:'cat',scale:1.5,leap:true,drag:true,wheel:true,shake:true,capture:false,wear:{},pals:[]};
+const DEFAULTS={on:true,pet:'cat',scale:1.5,leap:true,drag:true,wheel:true,shake:true,capture:false,wear:{},pals:[],home:null};
 // --self-test=<folder>: run for a few seconds with fixed settings, write down what happened, then quit
 const TEST=(process.argv.find(a=>a.startsWith('--self-test='))||'').slice(12);
-let pets={},clothes={},conf={...DEFAULTS},win=null,tray=null,display=null,ready=false,hooked=false,first=false,waiting=0,movedAt=0,poll=0,last={x:NaN,y:NaN};
+let pets={},clothes={},conf={...DEFAULTS},win=null,tray=null,display=null,ready=false,hooked=false,first=false,waiting=0,placing=0,movedAt=0,poll=0,last={x:NaN,y:NaN};
 
 if(!app.requestSingleInstanceLock())app.quit();
 else app.whenReady().then(start);
 
 const file=()=>path.join(app.getPath('userData'),'settings.json');
 const load=()=>{if(TEST){conf={...DEFAULTS,pet:'dragon',scale:3,capture:true,pals:['corgi'],wear:{corgi:{hat:'party',body:'cape'}}};return}first=!fs.existsSync(file());try{conf={...DEFAULTS,...JSON.parse(fs.readFileSync(file(),'utf8'))}}catch{}
-  if(!Array.isArray(conf.pals))conf.pals=[];if(!conf.wear||typeof conf.wear!=='object')conf.wear={}};
+  if(!Array.isArray(conf.pals))conf.pals=[];if(!conf.wear||typeof conf.wear!=='object')conf.wear={};
+  const h=conf.home;if(!h||![h.x,h.y].every(Number.isFinite))conf.home=null};
 const save=o=>{Object.assign(conf,o);if(!TEST)try{fs.writeFileSync(file(),JSON.stringify(conf))}catch{}apply()};
 const send=(...a)=>{if(ready&&win&&!win.isDestroyed())win.webContents.send('cat',...a)};
 const th=()=>app.getLocale().startsWith('th'),t=(e,h)=>th()?h:e;
@@ -24,15 +25,19 @@ function start(){
   load();
   display=screen.getDisplayNearestPoint(screen.getCursorScreenPoint());
   win=new BrowserWindow({...area(display),show:false,frame:false,transparent:true,backgroundColor:'#00000000',hasShadow:false,resizable:false,movable:false,
-    minimizable:false,maximizable:false,fullscreenable:false,focusable:false,skipTaskbar:true,alwaysOnTop:true,enableLargerThanScreen:true,
+    minimizable:false,maximizable:false,fullscreenable:false,focusable:false,acceptFirstMouse:true,skipTaskbar:true,alwaysOnTop:true,enableLargerThanScreen:true,
     webPreferences:{preload:path.join(__dirname,'preload.js'),backgroundThrottling:false,spellcheck:false}});
   win.setIgnoreMouseEvents(true);
   win.setAlwaysOnTop(true,'screen-saver');
   if(mac)win.setVisibleOnAllWorkspaces(true,{visibleOnFullScreen:true});
+  ipcMain.on('home',(_,o)=>{
+    if(!o)return;if(o.cancel||Number.isFinite(o.x)){if(!placing)return;endPlacing();o.cancel?apply():save({home:{display:display.id,x:o.x,y:o.y,live:true}})}
+    else if(conf.home&&typeof o.live==='boolean')save({home:{...conf.home,live:o.live}});
+  });
   ipcMain.on('ready',(_,p,w)=>{pets=p;clothes=w;ready=true;if(!Object.hasOwn(pets,conf.pet))conf.pet='cat';conf.pals=conf.pals.filter(id=>Object.hasOwn(pets,id)).slice(0,2);apply();if(TEST)selfTest();else if(first)welcome()});
   win.loadFile('overlay.html');
-  screen.on('display-metrics-changed',()=>place(screen.getDisplayNearestPoint(screen.getCursorScreenPoint())));
-  screen.on('display-removed',()=>place(screen.getPrimaryDisplay()));
+  screen.on('display-metrics-changed',()=>place(wanted()));
+  screen.on('display-removed',()=>place(wanted()));
 
   let icon=nativeImage.createFromPath(path.join(__dirname,'icons','32.png'));
   if(mac){const big=nativeImage.createFromPath(path.join(__dirname,'icons','512.png'));icon=nativeImage.createEmpty();
@@ -43,11 +48,25 @@ function start(){
 }
 // one pixel short, so the system does not take it for a full-screen app
 const area=d=>({x:d.bounds.x,y:d.bounds.y,width:d.bounds.width,height:d.bounds.height-1});
-function place(d){display=d;win.setBounds(area(d));send('home')}
+function place(d){display=d;win.setBounds(area(d));send('home');if(conf.on)tell();if(placing)send('place',true)}
+/* The window can only be on one display. It goes where the pointer goes, but stays with a pet that is at home. */
+const homeDisplay=()=>screen.getAllDisplays().find(d=>d.id===conf.home.display)||screen.getPrimaryDisplay();
+const wanted=()=>!placing&&conf.on&&conf.home&&conf.home.live&&pets[conf.pet]?.home?homeDisplay():screen.getDisplayNearestPoint(screen.getCursorScreenPoint());
+const tell=()=>send('conf',{...conf,here:!!conf.home&&homeDisplay().id===display.id});
+// for a moment the window takes the clicks, so that one click can put the home down; never for longer than half a minute
+function startPlacing(){
+  if(!conf.on||!pets[conf.pet]?.home)return;
+  endPlacing();placing=setTimeout(()=>{endPlacing();apply()},30000);
+  const d=wanted();if(d.id!==display.id)place(d);else send('place',true);
+  win.setIgnoreMouseEvents(false);
+}
+function endPlacing(){if(!placing)return;clearTimeout(placing);placing=0;win.setIgnoreMouseEvents(true);send('place',false)}
 
 function apply(){
   if(!ready)return;
-  send('conf',conf);win.setContentProtection(!conf.capture);
+  if(!conf.on)endPlacing();
+  const d=wanted();if(d.id!==display.id)place(d);
+  tell();win.setContentProtection(!conf.capture);
   clearTimeout(poll);
   if(conf.on){win.showInactive();watch()}else{send('hide');win.hide()}
   menu();
@@ -56,7 +75,7 @@ function apply(){
 function watch(){track();poll=setTimeout(watch,Date.now()-movedAt<2000?16:50)}
 function track(){
   const p=screen.getCursorScreenPoint();if(p.x===last.x&&p.y===last.y)return;last=p;movedAt=Date.now();
-  const d=screen.getDisplayNearestPoint(p);if(d.id!==display.id)place(d);
+  const d=wanted();if(d.id!==display.id)place(d);
   send('move',p.x-display.bounds.x,p.y-display.bounds.y);
 }
 
@@ -97,8 +116,14 @@ function selfTest(){
     if(!thrown&&Date.now()-t0>10000){thrown=true;send('play','ball')}
     log.push({t:Date.now()-t0,cursor:p,visible:win.isVisible(),...o});
     if(Date.now()-t0<12000)return;
-    clearInterval(timer);fs.mkdirSync(TEST,{recursive:true});fs.writeFileSync(path.join(TEST,'overlay.png'),(await win.webContents.capturePage()).toPNG());
-    fs.writeFileSync(path.join(TEST,'result.json'),JSON.stringify({version:app.getVersion(),platform:process.platform,arch:process.arch,electron:process.versions.electron,native,hooked,display:display.bounds,tray:!!tray,log},null,1));app.quit();
+    clearInterval(timer);fs.mkdirSync(TEST,{recursive:true});
+    // part two: ask for a home, let the script outside click once, and see the cat move in
+    save({pet:'cat'});startPlacing();const asked=!!placing;fs.writeFileSync(path.join(TEST,'placing'),'');
+    for(let i=0;i<50&&placing;i++)await new Promise(r=>setTimeout(r,200));
+    const clicked=conf.home&&{...conf.home};await new Promise(r=>setTimeout(r,7000));
+    const den=await js('({kind:home.kind,live:home.live,spot:home.spot,x:Math.round(home.x),y:Math.round(home.y),veil:document.body.classList.contains("placing")})').catch(e=>({error:e.message}));
+    fs.writeFileSync(path.join(TEST,'overlay.png'),(await win.webContents.capturePage()).toPNG());
+    fs.writeFileSync(path.join(TEST,'result.json'),JSON.stringify({version:app.getVersion(),platform:process.platform,arch:process.arch,electron:process.versions.electron,native,hooked,display:display.bounds,tray:!!tray,home:{asked,clicked,...den},log},null,1));app.quit();
   },300);
 }
 
@@ -114,6 +139,7 @@ function menu(){
   const wear=slots.length?[{label:t('Surprise me','สุ่มชุด'),click:()=>{const o={};for(const s of slots)if(Math.random()<.75)o[s]=any(clothes[s])[0];dress(Object.keys(o).length?o:{hat:'party'})}},
     {label:t('Take everything off','ถอดหมด'),enabled:slots.some(s=>mine[s]),click:()=>dress({})},{type:'separator'},
     ...slots.map(s=>({label:t(...SLOT[s]),submenu:[['',t('Nothing','ไม่ใส่'),t('Nothing','ไม่ใส่')],...clothes[s]].map(([k,e,h])=>({label:t(e,h),type:'radio',checked:(mine[s]||'')===k,click:()=>dress({...mine,[s]:k})}))}))]:[];
+  const den=pets[conf.pet]?.home;
   const act=(label,n)=>({label,click:()=>send('act',n)});
   tray.setContextMenu(Menu.buildFromTemplate([
     {label:t('Show','แสดง'),type:'checkbox',checked:conf.on,accelerator:HOTKEY,registerAccelerator:false,click:i=>save({on:i.checked})},
@@ -124,6 +150,8 @@ function menu(){
     {label:t('Friends (up to 2)','เพื่อน (ชวนได้ 2 ตัว)'),submenu:[...conf.pals.map(id=>({label:t(`Send ${pets[id].en} home`,`ให้${pets[id].th}กลับบ้าน`),click:()=>save({pals:conf.pals.filter(p=>p!==id)})})),
       ...(conf.pals.length===1?[{type:'separator'}]:[]),...(conf.pals.length<2?groups(f=>Object.keys(pets).filter(id=>f(pets[id])&&!conf.pals.includes(id)).map(pal)):[])]},
     {label:t('Clothes','แต่งตัว'),enabled:!!wear.length,submenu:wear},
+    {label:t('Home','บ้าน'),enabled:conf.on&&!!den,submenu:!den?[]:conf.home?[{label:conf.home.live?t('Come with me','มากับฉัน'):t(`Go to the ${den[0]}`,`ไป${den[1]}`),click:()=>save({home:{...conf.home,live:!conf.home.live}})},
+      {label:t(`Move the ${den[0]}…`,`ย้าย${den[1]}…`),click:startPlacing},{label:t(`Put the ${den[0]} away`,`เก็บ${den[1]}`),click:()=>save({home:null})}]:[{label:t(`Place the ${den[0]}…`,`วาง${den[1]}…`),click:startPlacing}]},
     {label:t('Size','ขนาด'),submenu:[[1,'S'],[1.5,'M'],[2,'L'],[3,'XL']].map(([v,l])=>({label:l,type:'radio',checked:conf.scale===v,click:()=>save({scale:v})}))},
     {label:t('Moves','ท่าทาง'),submenu:(pets[conf.pet]?.acts||[]).map(([n,e,h])=>act(t(e,h),n))},
     {label:t('Throw a ball','โยนบอล'),enabled:conf.on,click:()=>send('play','ball')},
