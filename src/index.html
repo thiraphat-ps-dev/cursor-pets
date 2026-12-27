@@ -19,7 +19,10 @@ body.dark{--bg:#22282b;--ink:#f3ede2;--soft:#b3b7b2;--card:#30383c;--pick:#46525
 *{box-sizing:border-box}
 html,body{height:100%;margin:0}
 body{background:var(--bg);color:var(--ink);font:16px/1.55 "Leelawadee UI","Sarabun","Noto Sans Thai",system-ui,sans-serif;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
-#stage{z-index:2}
+#stage,#hfront{z-index:2}
+#hback{z-index:0}
+#home{display:flex;gap:6px}#home[hidden]{display:none}
+#home button{padding:6px 11px;border:1.5px dashed var(--accent);background:none}
 header{position:fixed;left:clamp(20px,5vw,64px);top:clamp(20px,5vw,52px);max-width:min(32rem,calc(100vw - 40px))}
 h1{font-size:clamp(30px,5vw,52px);line-height:1.2;margin:0 0 .35em;font-weight:700;text-wrap:balance}
 header p{margin:0;color:var(--soft)}
@@ -39,7 +42,7 @@ header p{margin:0;color:var(--soft)}
 .row{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;justify-content:center}
 #acts{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;min-height:37px}
 button{font:inherit;font-size:15px;color:var(--ink);background:var(--bg);border:0;border-radius:10px;padding:7px 12px;cursor:pointer}
-#acts button:hover,#lang:hover{background:var(--accent);color:var(--card)}
+#acts button:hover,#home button:hover,#lang:hover{background:var(--accent);color:var(--card)}
 #lang{background:var(--card)}
 #get{background:var(--ink);color:var(--bg)}#get:hover{background:var(--accent);color:var(--card)}
 dialog{border:0;border-radius:20px;padding:24px;width:min(34rem,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;background:var(--card);color:var(--ink);touch-action:auto;user-select:text;-webkit-user-select:text}
@@ -80,12 +83,15 @@ body.sheet>:not(canvas){display:none}
   <details name="how" id="dext"><summary data-t="extT"></summary><ol id="ext"></ol></details>
   <p id="more"><span data-t="safe"></span> <a href="https://github.com/thiraphat-ps-dev/cursor-pets/releases" data-t="all"></a></p>
 </dialog>
+<canvas id="hback"></canvas>
 <canvas id="stage"></canvas>
+<canvas id="hfront"></canvas>
 <div class="ui">
   <div id="kin" role="group"></div>
   <div id="pets" role="group"></div>
   <div class="row">
     <div id="acts"></div>
+    <div id="home"><button id="put"></button><button id="send"></button></div>
     <label><span data-t="size"></span><input id="size" type="range" min="1" max="4" step="0.1" value="2"></label>
     <label><input id="bait" type="checkbox" checked><span data-t="bait"></span></label>
     <label><input id="dark" type="checkbox"><span data-t="dark"></span></label>
@@ -94,7 +100,7 @@ body.sheet>:not(canvas){display:none}
 <script src="core/pets.js"></script>
 <script>
 'use strict';
-const {PETS,createPilot,portrait,pointerCss,TAU,S}=CursorPets,$=i=>document.getElementById(i);
+const {Homes,createHome,PETS,createPilot,portrait,pointerCss,TAU,S}=CursorPets,$=i=>document.getElementById(i);
 const TEXT={
   en:{get:'Download',close:'Close',app:'The pets walk over your whole desktop, on top of every window. This is a first test version: it is free, and not signed with a paid certificate, so your computer warns you the first time.',
     steps:'First-time steps',macT:'Mac app',mac:['Drag Cursor Pets to Applications and open it. Close the warning.','Go to System Settings → Privacy & Security, scroll down and choose Open Anyway.','To let pets react to clicks and scrolling, choose Allow clicks and turn on Cursor Pets under Accessibility. Following works without it.'],
@@ -102,7 +108,7 @@ const TEXT={
     extT:'Chrome or Edge extension',ext:['Unzip the file and keep the folder somewhere it can stay.','Open chrome://extensions (edge://extensions in Edge) and turn on Developer mode.','Choose Load unpacked and pick the cursor-pets-extension folder.','Reload the pages you already had open. Choose a pet from the extension’s icon.'],
     safe:'The app uses the mouse only, ignores key presses, and sends nothing anywhere. To change pets or quit, click the cat icon in the menu bar or system tray.',all:'All versions',
     files:{arm64:['Mac, Apple silicon','M1 or later, macOS 13+'],x64:['Mac, Intel','macOS 13+'],win:['Windows','64-bit'],ext:['Chrome or Edge','Extension, web pages only']},
-    title:'Pick who follows your mouse',size:'Size',dark:'Dark page',bait:'Themed pointer',other:'ไทย',kinds:'Kind',fam:{cat:'Cats',dog:'Dogs',wild:'Wild',farm:'Farm',small:'Small',bird:'Birds'},pets:'Who follows the mouse',
+    title:'Pick who follows your mouse',size:'Size',dark:'Dark page',bait:'Themed pointer',other:'ไทย',kinds:'Kind',put:n=>'Add a '+n,away:n=>'Put the '+n+' away',send:n=>'Go to the '+n,call:'Come with me',homeHow:'It lives here now and plays on its own. Drag the pet out, or press Come with me, to take it along. Drag the furniture to move it.',fam:{cat:'Cats',dog:'Dogs',wild:'Wild',farm:'Farm',small:'Small',bird:'Birds'},pets:'Who follows the mouse',
     quad:'Move and it runs after you. Click nearby for a paw, or far away for a leap. Scroll to roll it, drag to lift it, shake to make it dizzy. Leave it alone and it falls asleep.',
     snake:'It slithers after you along the exact path its head took. Click to make it strike, scroll and it bites its tail and rolls away. Drag to dangle it, then let go.',
     dragon:'It circles your pointer in the air. Click and it breathes fire, scroll for a loop, drag to fly it by the nose. Leave it alone and it curls up to sleep.',
@@ -117,7 +123,7 @@ const TEXT={
     extT:'Extension ใน Chrome หรือ Edge',ext:['แตกไฟล์ zip แล้วเก็บโฟลเดอร์ไว้ในที่ที่จะไม่ลบ','เปิด chrome://extensions (ใน Edge คือ edge://extensions) แล้วเปิด Developer mode','กด Load unpacked แล้วเลือกโฟลเดอร์ cursor-pets-extension','โหลดหน้าเว็บที่เปิดค้างไว้ใหม่ แล้วเลือกตัวละครจากไอคอนของ Extension'],
     safe:'แอปใช้แค่เมาส์ ไม่สนใจคีย์บอร์ด และไม่ส่งข้อมูลไปไหน เปลี่ยนตัวหรือปิดแอปได้ที่ไอคอนแมวบนแถบเมนูหรือมุมขวาล่าง',all:'ดูทุกรุ่น',
     files:{arm64:['Mac ชิป Apple','M1 ขึ้นไป, macOS 13+'],x64:['Mac ชิป Intel','macOS 13+'],win:['Windows','64-bit'],ext:['Chrome หรือ Edge','Extension ใช้บนหน้าเว็บ']},
-    title:'เลือกว่าให้อะไรตามเมาส์',size:'ขนาด',dark:'พื้นมืด',bait:'เมาส์ประจำตัว',other:'English',kinds:'ชนิด',fam:{cat:'แมว',dog:'หมา',wild:'สัตว์ป่า',farm:'ในฟาร์ม',small:'ตัวเล็ก',bird:'นก'},pets:'ตัวที่ตามเมาส์',
+    title:'เลือกว่าให้อะไรตามเมาส์',size:'ขนาด',dark:'พื้นมืด',bait:'เมาส์ประจำตัว',other:'English',kinds:'ชนิด',put:n=>'วาง'+n,away:n=>'เก็บ'+n,send:n=>'ไป'+n,call:'เรียกมาด้วยกัน',homeHow:'ตอนนี้มันอยู่บ้านและเล่นเอง ลากตัวมันออกมา หรือกดเรียกมาด้วยกัน เพื่อพาไปต่อ ลากที่พักเพื่อย้ายที่',fam:{cat:'แมว',dog:'หมา',wild:'สัตว์ป่า',farm:'ในฟาร์ม',small:'ตัวเล็ก',bird:'นก'},pets:'ตัวที่ตามเมาส์',
     quad:'ขยับเมาส์แล้วมันจะวิ่งตาม คลิกใกล้ ๆ ให้ยื่นอุ้งเท้า คลิกไกลให้กระโดด เลื่อนล้อให้กลิ้ง ลากเพื่ออุ้ม เขย่าให้มึน ปล่อยไว้เฉย ๆ เดี๋ยวก็หลับ',
     snake:'เลื้อยตามรอยหัวตัวเองเป๊ะ คลิกให้ฉก เลื่อนล้อแล้วมันจะงับหางกลิ้งเป็นวง ลากเพื่อหิ้ว แล้วลองปล่อยดู',
     dragon:'บินวนรอบเมาส์ คลิกให้พ่นไฟ เลื่อนล้อให้ตีลังกา ลากเพื่อจูงบิน ปล่อยไว้เฉย ๆ จะขดตัวหลับ',
@@ -133,9 +139,16 @@ let lang=keep.get('lang')||(navigator.language.startsWith('th')?'th':'en');
 const first=location.hash.slice(1),stored=keep.get('pet');
 const pilot=createPilot($('stage'),{size:()=>({w:innerWidth,h:innerHeight}),scale:2,pet:PETS[first]?first:PETS[stored]?stored:'cat'});
 
+/* the home: at most one, for the kind of pet on the page */
+const home=createHome($('hback'),$('hfront'),pilot);let hold=null;
+const spotOn=()=>{let p=[.78,.45];try{p=JSON.parse(keep.get('home'))||p}catch{}return[clampTo(p[0]*innerWidth,80,innerWidth-80),clampTo(p[1]*innerHeight,150,innerHeight-60)]},clampTo=(v,a,b)=>Math.max(a,Math.min(b,v));
+const saveHome=()=>keep.set('home',JSON.stringify([home.x/innerWidth,home.y/innerHeight]));
+pilot.opts.dropped=(x,y)=>{if(!home.kind)return false;if(home.hit(x,y+20)||home.hit(x,y+60)){home.stay(x,y+30);words();return true}if(home.live){home.call();words()}return false};
+$('put').onclick=()=>{if(home.kind)home.remove();else{home.show(PETS[pilot.pet].kin,...spotOn());home.stay()}words()};
+$('send').onclick=()=>{home.live?home.call():home.stay();words()};
 const kinOf=id=>PETS[id].kin||id,family=id=>Object.keys(PETS).filter(k=>kinOf(k)===kinOf(id)),lead={};
 for(const id in PETS){if(family(id)[0]!==id)continue;const b=document.createElement('button'),c=document.createElement('canvas'),s=document.createElement('span');c.width=c.height=58*Math.min(3,Math.ceil(devicePixelRatio||1));b.dataset.pet=id;b.append(c,s);b.onclick=()=>pick(lead[id]||id);$('pets').append(b);portrait(c,id,{fit:1.05})}
-function pick(id){pilot.setPet(id);keep.set('pet',id);history.replaceState(null,'','#'+id);bait();words()}
+function pick(id){const was=home.kind,in_=home.live;if(id!==pilot.pet&&was)home.remove();pilot.setPet(id);if(was&&!home.kind&&home.has(PETS[id].kin)){home.show(PETS[id].kin,...spotOn());if(in_)home.stay()}keep.set('pet',id);history.replaceState(null,'','#'+id);bait();words()}
 // a second row for pets that come in several kinds, such as dogs
 function kin(T){
   const id=pilot.pet,l=family(id);lead[l[0]]=id;$('kin').setAttribute('aria-label',T.kinds);
@@ -152,8 +165,9 @@ function appWords(T){
 }
 function words(){
   const T=TEXT[lang],id=pilot.pet;document.documentElement.lang=lang;document.title='Cursor Pets · '+T.title;$('lang').textContent=T.other;$('lang').lang=lang==='th'?'en':'th';$('pets').setAttribute('aria-label',T.pets);
-  document.querySelectorAll('[data-t]').forEach(e=>e.textContent=T[e.dataset.t]);$('how').textContent=T[HOW[id]||HOW[PETS[id].kin]||id];kin(T);appWords(T);
+  document.querySelectorAll('[data-t]').forEach(e=>e.textContent=T[e.dataset.t]);$('how').textContent=home.live?T.homeHow:T[HOW[id]||HOW[PETS[id].kin]||id];kin(T);appWords(T);
   document.querySelectorAll('[data-pet]').forEach(b=>{b.lastChild.textContent=PETS[b.dataset.pet].kin?(PETS[id].kin===PETS[b.dataset.pet].kin?PETS[id][lang].replace(/ \(.*/,''):T.fam[PETS[b.dataset.pet].kin]):PETS[b.dataset.pet][lang].replace(/ \(.*/,'');b.setAttribute('aria-pressed',b.dataset.pet===family(id)[0])});
+  {const H=Homes[PETS[id].kin];$('home').hidden=!H;if(H){const n=lang==='th'?H.th:H.en;$('put').textContent=home.kind?T.away(n):T.put(n);$('send').hidden=!home.kind;$('send').textContent=home.live?T.call:T.send(n)}}
   $('acts').replaceChildren(...PETS[id].acts.map(([n,en,th])=>{const b=document.createElement('button');b.textContent=lang==='th'?th:en;b.dataset.act=n;b.onclick=()=>pilot.act(n);return b}));
 }
 if(keep.get('bait')==='0')$('bait').checked=false;
@@ -164,18 +178,20 @@ $('lang').onclick=()=>{lang=lang==='th'?'en':'th';keep.set('lang',lang);words()}
 $('get').onclick=()=>{pilot.release(true);$('app').showModal()};
 $('close').onclick=()=>$('app').close();
 $('app').onclick=e=>{if(e.target===$('app')){const b=$('app').getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)$('app').close()}};
-$('size').oninput=e=>pilot.setScale(+e.target.value);
+$('size').oninput=e=>{pilot.setScale(+e.target.value);home.resize()};
+addEventListener('resize',()=>{if(home.kind)home.move(...spotOn())});
 $('dark').onchange=e=>document.body.classList.toggle('dark',e.target.checked);
 
 const isUI=e=>e.target.closest&&e.target.closest('.ui,#top,dialog');
-addEventListener('pointermove',e=>$('app').open||pilot.move(e.clientX,e.clientY));
-addEventListener('pointerdown',e=>{if(!isUI(e)&&!e.button)pilot.press(e.clientX,e.clientY)});
-addEventListener('pointerup',()=>pilot.release());
-addEventListener('pointercancel',()=>pilot.release(true));
+addEventListener('pointermove',e=>{if($('app').open)return;if(hold){const x=clampTo(e.clientX-hold[0],40,innerWidth-40),y=clampTo(e.clientY-hold[1],60,innerHeight-20);home.move(x,y)}pilot.move(e.clientX,e.clientY)});
+const onPet=(x,y)=>{const c=pilot.cat,k=pilot.scale;return Math.hypot(x-c.x*k,y-(c.y*S-14*.75)*k)<20*k};
+addEventListener('pointerdown',e=>{if(isUI(e)||e.button)return;const x=e.clientX,y=e.clientY;if(home.kind&&!(home.live&&onPet(x,y))&&home.hit(x,y)){hold=[x-home.x,y-home.y];return}if(!home.live||onPet(x,y))pilot.press(x,y)});
+addEventListener('pointerup',()=>{if(hold){hold=null;saveHome()}pilot.release()});
+addEventListener('pointercancel',()=>{hold=null;pilot.release(true)});
 addEventListener('blur',()=>pilot.release(true));
 addEventListener('wheel',e=>{if(!e.ctrlKey&&!isUI(e))pilot.wheel(e.deltaMode?e.deltaY*30:e.deltaY)},{passive:true});
 pilot.start();
-window.__pilot=pilot;
+window.__pilot=pilot;window.__home=home;
 
 /* __sheet('dog','walk,sit') in the console: poses from eight headings, for checking the drawing */
 window.__sheet=(id,only,z=2.35)=>{

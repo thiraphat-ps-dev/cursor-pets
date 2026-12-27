@@ -8,7 +8,7 @@ import {mkdirSync,readFileSync,readdirSync,writeFileSync} from 'node:fs';
 import {crc32} from 'node:zlib';
 import vm from 'node:vm';
 const at=p=>new URL(p,import.meta.url),read=p=>readFileSync(at(p),'utf8').replace(/\r\n/g,'\n');
-const pets=['base','cat','zoo','chain','blade','flyers','pilot'].map(f=>read(`core/${f}.js`)).join('');
+const pets=['base','cat','zoo','chain','blade','flyers','home','pilot'].map(f=>read(`core/${f}.js`)).join('');
 for(const d of['extension','desktop'])writeFileSync(at(d+'/pets.js'),pets);
 const tag='<script src="core/pets.js"></script>',page=read('src/index.html');
 if(!page.includes(tag))throw Error('src/index.html no longer loads core/pets.js');

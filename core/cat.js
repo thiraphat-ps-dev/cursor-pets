@@ -178,7 +178,7 @@ class Quad{
     if(this.sw){
       const s=this.sw;s.t+=dt;const T=.42,u=s.t/T,i=s.i,sg=i?1:-1;
       const a=clamp(wrap(aim-this.th),-1,1),r=clamp(dist-6,13,22);
-      const up=[11,sg*5.5,20],hit=[Math.cos(a)*r+3,Math.sin(a)*r,1.5];
+      const up=[11,sg*5.5,20],hit=[Math.cos(a)*r+3,Math.sin(a)*r,s.z||1.5];
       const p=u<.38?up:hit,kk=1-Math.exp(-dt*(u<.38?26:44));
       if(u<.78){P.w[i]+=(1-P.w[i])*kk;for(let j=0;j<3;j++)P.f[i][j]+=(p[j]-P.f[i][j])*kk}
       if(u>.5&&!s.hit){s.hit=1;this.fx.push({k:'pow',x:m.x,y:m.y,z:0,vx:0,vy:0,vz:0,t:0,life:.28,r:1})}

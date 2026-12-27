@@ -7,7 +7,7 @@ function createPilot(canvas,{size,scale=2,hidden=false,pet='cat',saver=false}){
   const z=size();let base=scale,id=PETS[pet]?pet:'cat';scale=base*(PETS[id].size||1);
   let cat=PETS[id].make(...at(z.w*.55,z.h*.55));
   const m={sx:z.w*.55+40,sy:z.h*.55+30,x:0,y:0,vx:0,speed:0,moved:false},last={x:m.sx,y:m.sy};
-  let down=null,flips=[],dir=0,ext=0,shown=!hidden,on=false,raf=0,timer=0,still=0,pace=0,prev=0,bw=0,ratio=0,skip=0;
+  let guide=null,down=null,flips=[],dir=0,ext=0,shown=!hidden,on=false,raf=0,timer=0,still=0,pace=0,prev=0,bw=0,ratio=0,skip=0;
   canvas.style.cssText+=';position:fixed;left:0;top:0;right:auto;bottom:auto;margin:0;pointer-events:none;will-change:transform;display:'+(shown?'block':'none');
 
   const show=v=>{if(v!==shown){shown=v;canvas.style.display=v?'block':'none';if(v)wake()}};
@@ -19,22 +19,24 @@ function createPilot(canvas,{size,scale=2,hidden=false,pet='cat',saver=false}){
     m.sx=last.x=x;m.sy=last.y=y;show(true)};
   const move=(x,y)=>{
     if(!shown){enter(x,y);return}
-    const dx=x-m.sx;m.sx=x;m.sy=y;
+    const dx=x-m.sx;m.sx=x;m.sy=y;if(guide)flips=[];
     if(dx){const d=Math.sign(dx);if(d!==dir){const n=performance.now();if(ext>50)flips.push(n);flips=flips.filter(t=>n-t<900);dir=d;ext=0;
-      if(opts.shake&&flips.length>=6&&!down&&cat.canShake&&!cat.on(m)){flips=[];cat.act('dizzy',m)}}ext+=Math.abs(dx)}
+      if(opts.shake&&!guide&&flips.length>=6&&!down&&cat.canShake&&!cat.on(m)){flips=[];cat.act('dizzy',m)}}ext+=Math.abs(dx)}
     if(opts.drag&&down&&!down.hang&&Math.hypot(x-down.x,y-down.y)>10&&performance.now()-down.t>90&&cat.canGrab){down.hang=true;cat.grab()}
   };
   const press=(x,y)=>{if(!shown)return;m.sx=x;m.sy=y;down={x,y,t:performance.now()}};
   const release=cancelled=>{if(!down)return;const d=down;down=null;
-    if(cat.mode==='hang'){cat.drop(at(0,size().h)[1]);return}
+    if(cat.mode==='hang'){if(!(opts.dropped&&opts.dropped(m.sx,m.sy)))cat.drop(at(0,size().h)[1]);return}
     if(!cancelled&&!d.hang&&opts.click&&Math.hypot(m.sx-d.x,m.sy-d.y)<10){const p=at(m.sx,m.sy);m.x=p[0];m.y=p[1];
-      if(cat.near(m))cat.act('swat',m);else if(opts.leap)cat.act('leap',m)}};
-  const wheel=dy=>{if(shown&&opts.wheel&&(Math.abs(dy)>14||cat.mode==='roll'))cat.spin(clamp(dy*.06,-7,7))};
+      if(cat.near(m))cat.act('swat',m);else if(opts.leap&&!guide)cat.act('leap',m)}};
+  const wheel=dy=>{if(shown&&opts.wheel&&!guide&&(Math.abs(dy)>14||cat.mode==='roll'))cat.spin(clamp(dy*.06,-7,7))};
 
   const tick=dt=>{
     const {w,h}=size(),p=at(m.sx,m.sy),dx=m.sx-last.x,dy=m.sy-last.y;last.x=m.sx;last.y=m.sy;
     m.x=p[0];m.y=p[1];m.moved=Math.hypot(dx,dy)>.5;m.vx=lerp(m.vx,dx/dt/scale,.35);m.speed=lerp(m.speed,Math.hypot(dx,dy)/dt,.3);
+    if(guide)guide(dt,cat,m);
     const n=Math.ceil(dt/.0101);for(let i=0;i<n;i++)cat.update(dt/n,m);
+    if(guide)return;
     const tx=clamp(cat.x,cat.mode==='roll'?0:-60,w/scale+(cat.mode==='roll'?0:60)),ty=cat.mode==='hang'?cat.y:clamp(cat.y,0,h/scale/S);
     if(tx!==cat.x||ty!==cat.y)cat.shift(tx-cat.x,ty-cat.y);
   };
@@ -50,17 +52,17 @@ function createPilot(canvas,{size,scale=2,hidden=false,pet='cat',saver=false}){
      60 a second for tricks and fast runs, 30 otherwise, 20 once the hand has rested for twenty seconds, 12 for a pet that
      sleeps. Nothing runs while hidden. */
   const BUSY=/leap|roll|dizzy|hang|slash|glide|crouch|fall|drop|stretch/;
-  const pause=()=>!saver||BUSY.test(cat.mode)||pace>260&&still<2?0:cat.mode==='sleep'||cat.mode==='land'&&!cat.v?72:still>20?46:28;
+  const pause=()=>guide&&cat.mode==='sleep'&&cat.mt>1.5?72:!saver||BUSY.test(cat.mode)||pace>260&&still<2?0:cat.mode==='sleep'||cat.mode==='land'&&!cat.v?72:still>20?46:28;
   const frame=now=>{
     raf=0;if(!on||!shown)return;
     // on fast screens drawing at every second refresh is enough
     if(saver&&now-prev<9.5){raf=requestAnimationFrame(frame);return}
     const dt=clamp((now-prev)/1000,.001,.1);prev=now;
     still=m.sx===last.x&&m.sy===last.y&&!down?still+dt:0;
-    if(saver||!(cat.calm&&still&&(skip=(skip+1)%3))){const x=cat.x,y=cat.y;tick(dt);pace=lerp(pace,Math.hypot(cat.x-x,(cat.y-y)*S)*scale/dt,.3);paint()}else prev-=dt*1000;
+    if(saver||guide||!(cat.calm&&still&&(skip=(skip+1)%3))){const x=cat.x,y=cat.y;tick(dt);pace=lerp(pace,Math.hypot(cat.x-x,(cat.y-y)*S)*scale/dt,.3);paint()}else prev-=dt*1000;
     const gap=pause();if(gap)timer=setTimeout(()=>{timer=0;if(on&&shown)raf=requestAnimationFrame(frame)},gap);else raf=requestAnimationFrame(frame);
   };
-  return{get cat(){return cat},get pet(){return id},m,opts,tick,paint,release,enter,
+  return{get cat(){return cat},get scale(){return scale},guide(f){guide=f;wake(1)},get pet(){return id},m,opts,tick,paint,release,enter,
     move(x,y){if(x!==m.sx||y!==m.sy)wake();move(x,y)},press(x,y){wake(1);press(x,y)},wheel(d){wake(1);wheel(d)},
     act(n){if(shown){wake(1);cat.act(n,m)}},
     setScale(n){base=n;n*=PETS[id].size||1;const k=scale/n;scale=n;cat.shift(cat.x*(k-1),cat.y*(k-1));wake()},
@@ -105,5 +107,5 @@ const BAIT={
   jian:target('#1f7f7a'),dao:target('#c8412f')
 };
 const pointerCss=id=>`url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='32' height='32'>${BAIT[id]||BAIT[PETS[id].kin]}</svg>`)}") 16 16, auto`;
-root.CursorPets={PETS,createPilot,portrait,pointerCss,TAU,S,C};
+root.CursorPets={PETS,createPilot,portrait,pointerCss,createHome,Homes,TAU,S,C};
 })(globalThis);
