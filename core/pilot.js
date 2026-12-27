@@ -4,7 +4,8 @@
 function createPilot(canvas,{size,scale=2,hidden=false,pet='cat',saver=false}){
   const g=canvas.getContext('2d'),opts={click:true,leap:true,drag:true,wheel:true,shake:true};
   const at=(x,y)=>[x/scale,y/(S*scale)];
-  const z=size();let id=PETS[pet]?pet:'cat',cat=PETS[id].make(...at(z.w*.55,z.h*.55));
+  const z=size();let base=scale,id=PETS[pet]?pet:'cat';scale=base*(PETS[id].size||1);
+  let cat=PETS[id].make(...at(z.w*.55,z.h*.55));
   const m={sx:z.w*.55+40,sy:z.h*.55+30,x:0,y:0,vx:0,speed:0,moved:false},last={x:m.sx,y:m.sy};
   let down=null,flips=[],dir=0,ext=0,shown=!hidden,on=false,raf=0,timer=0,still=0,pace=0,prev=0,bw=0,ratio=0,skip=0;
   canvas.style.cssText+=';position:fixed;left:0;top:0;right:auto;bottom:auto;margin:0;pointer-events:none;will-change:transform;display:'+(shown?'block':'none');
@@ -62,9 +63,9 @@ function createPilot(canvas,{size,scale=2,hidden=false,pet='cat',saver=false}){
   return{get cat(){return cat},get pet(){return id},m,opts,tick,paint,release,enter,
     move(x,y){if(x!==m.sx||y!==m.sy)wake();move(x,y)},press(x,y){wake(1);press(x,y)},wheel(d){wake(1);wheel(d)},
     act(n){if(shown){wake(1);cat.act(n,m)}},
-    setScale(n){const k=scale/n;scale=n;cat.shift(cat.x*(k-1),cat.y*(k-1));wake()},
-    setPet(n){if(!PETS[n]||n===id)return;wake(1);const o=cat;id=n;bw=0;down=null;cat=PETS[n].make(o.x,o.y);
-      for(let i=0;i<9;i++){const a=i/9*TAU;cat.fx.push(fxAt('dust',o.x,o.y,9,.5,{vx:Math.cos(a)*34,vy:Math.sin(a)*34,vz:8,r:3}))}},
+    setScale(n){base=n;n*=PETS[id].size||1;const k=scale/n;scale=n;cat.shift(cat.x*(k-1),cat.y*(k-1));wake()},
+    setPet(n){if(!PETS[n]||n===id)return;wake(1);const o=cat,to=base*(PETS[n].size||1),k=scale/to;id=n;scale=to;bw=0;down=null;cat=PETS[n].make(o.x*k,o.y*k);
+      for(let i=0;i<9;i++){const a=i/9*TAU;cat.fx.push(fxAt('dust',cat.x,cat.y,9,.5,{vx:Math.cos(a)*34,vy:Math.sin(a)*34,vz:8,r:3}))}},
     hide(){show(false);down=null;if(cat.mode==='hang')cat.drop(at(0,size().h)[1])},
     isShown:()=>shown,
     start(){if(!on){on=true;prev=performance.now();wake()}},
@@ -83,7 +84,7 @@ function portrait(canvas,id,{fit=1,seed=1}={}){
   // measure on a scratch canvas, then fill the frame
   const t=document.createElement('canvas');t.width=t.height=260;const s=t.getContext('2d',{willReadFrequently:true});s.setTransform(1,0,0,1,130-q.x,150-q.y*S);q.draw(s);
   const d=s.getImageData(0,0,260,260).data;let x0=260,x1=0,y0=260,y1=0;for(let y=0;y<260;y++)for(let x=0;x<260;x++)if(d[(y*260+x)*4+3]>90){x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)}
-  const u=n/(Math.max(x1-x0,y1-y0)*fit+6);g.setTransform(u,0,0,u,n/2-u*((x0+x1)/2-130+q.x),n/2-u*((y0+y1)/2-150+q.y*S));q.draw(g);
+  const u=n/(Math.max(x1-x0,y1-y0)*fit+6)*(PETS[id].size?clamp((PETS[id].size/1.1)**.55,.72,1):1);g.setTransform(u,0,0,u,n/2-u*((x0+x1)/2-130+q.x),n/2-u*((y0+y1)/2-150+q.y*S));q.draw(g);
 }
 /* pointers: each pet has something of its own to chase. 32 px, the exact spot is the centre. */
 const target=c=>`<g fill='none' stroke-linecap='round'><g stroke='#fff' stroke-width='5'><circle cx='16' cy='16' r='8'/><path d='M16 3v6M16 23v6M3 16h6M23 16h6'/></g><g stroke='${c}' stroke-width='2.4'><circle cx='16' cy='16' r='8'/><path d='M16 3v6M16 23v6M3 16h6M23 16h6'/></g></g><circle cx='16' cy='16' r='2.6' fill='${c}' stroke='#fff'/>`;

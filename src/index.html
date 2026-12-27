@@ -27,10 +27,10 @@ header p{margin:0;color:var(--soft)}
 .ui{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);width:max-content;max-width:calc(100vw - 20px);background:var(--card);border-radius:20px;padding:12px 14px;z-index:1;display:grid;gap:10px;justify-items:center}
 #pets{display:flex;gap:4px;max-width:100%;overflow-x:auto;scrollbar-width:thin;touch-action:pan-x}
 #pets button{flex:none;width:86px;padding:6px 4px 5px;background:none;border-radius:14px;font-size:14px;line-height:1.3;display:grid;justify-items:center;gap:2px;color:var(--soft)}
-#kin{display:flex;gap:4px;max-width:100%;overflow-x:auto;scrollbar-width:thin;touch-action:pan-x}
+#kin{display:flex;flex-wrap:wrap;justify-content:center;gap:3px;max-width:820px;max-height:104px;overflow-y:auto;scrollbar-width:thin;touch-action:pan-y}
 #kin:empty{display:none}
-#kin button{flex:none;padding:3px 9px 3px 4px;font-size:14px;background:none;color:var(--soft);display:flex;align-items:center;gap:5px;border-radius:12px}
-#kin canvas{width:34px;height:34px;pointer-events:none}
+#kin button{flex:none;padding:2px;background:none;border-radius:12px}
+#kin canvas{width:44px;height:44px;display:block;pointer-events:none}
 #kin button:hover{background:var(--bg);color:var(--ink)}
 #kin button[aria-pressed=true]{background:var(--pick);color:var(--ink);font-weight:700;box-shadow:inset 0 0 0 2px var(--accent)}
 #pets canvas{width:58px;height:58px;display:block;pointer-events:none}
@@ -139,8 +139,9 @@ function pick(id){pilot.setPet(id);keep.set('pet',id);history.replaceState(null,
 // a second row for pets that come in several kinds, such as dogs
 function kin(T){
   const id=pilot.pet,l=family(id);lead[l[0]]=id;$('kin').setAttribute('aria-label',T.kinds);
-  if($('kin').dataset.of!==l[0]){$('kin').dataset.of=l[0];$('kin').replaceChildren(...(l.length>1?l:[]).map(k=>{const b=document.createElement('button'),c=document.createElement('canvas'),s=document.createElement('span');c.width=c.height=34*Math.min(3,Math.ceil(devicePixelRatio||1));b.dataset.kin=k;b.append(c,s);b.onclick=()=>pick(k);portrait(c,k,{fit:1.02});return b}))}
-  for(const b of $('kin').children){b.lastChild.textContent=PETS[b.dataset.kin][lang];b.setAttribute('aria-pressed',b.dataset.kin===id)}
+  if($('kin').dataset.of!==l[0]){$('kin').dataset.of=l[0];$('kin').replaceChildren(...(l.length>1?l:[]).map(k=>{const b=document.createElement('button'),c=document.createElement('canvas');c.width=c.height=44*Math.min(3,Math.ceil(devicePixelRatio||1));b.dataset.kin=k;b.append(c);b.onclick=()=>pick(k);portrait(c,k,{fit:1.02});return b}))}
+  if(l.length>1){const c=document.querySelector(`[data-pet=${l[0]}] canvas`);if(c&&c.dataset.of!==id){c.dataset.of=id;const g=c.getContext('2d');g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,c.width,c.height);portrait(c,id)}}
+  for(const b of $('kin').children){b.title=PETS[b.dataset.kin][lang];b.setAttribute('aria-label',b.title);b.setAttribute('aria-pressed',b.dataset.kin===id)}
 }
 const bait=()=>{document.documentElement.classList.toggle('bait',$('bait').checked);document.documentElement.style.setProperty('--bait',pointerCss(pilot.pet))};
 const APP='https://github.com/thiraphat-ps-dev/cursor-pets/releases/download/app-v0.1.0/Cursor-Pets-',FILES={arm64:'mac-arm64.dmg',x64:'mac-x64.dmg',win:'windows-setup.exe',ext:'cursor-pets-extension.zip'};
@@ -152,7 +153,7 @@ function appWords(T){
 function words(){
   const T=TEXT[lang],id=pilot.pet;document.documentElement.lang=lang;document.title='Cursor Pets · '+T.title;$('lang').textContent=T.other;$('lang').lang=lang==='th'?'en':'th';$('pets').setAttribute('aria-label',T.pets);
   document.querySelectorAll('[data-t]').forEach(e=>e.textContent=T[e.dataset.t]);$('how').textContent=T[HOW[id]||HOW[PETS[id].kin]||id];kin(T);appWords(T);
-  document.querySelectorAll('[data-pet]').forEach(b=>{b.lastChild.textContent=PETS[b.dataset.pet].kin?T.dogs:PETS[b.dataset.pet][lang].replace(/ \(.*/,'');b.setAttribute('aria-pressed',b.dataset.pet===family(id)[0])});
+  document.querySelectorAll('[data-pet]').forEach(b=>{b.lastChild.textContent=PETS[b.dataset.pet].kin?(PETS[id].kin?PETS[id][lang]:T.dogs):PETS[b.dataset.pet][lang].replace(/ \(.*/,'');b.setAttribute('aria-pressed',b.dataset.pet===family(id)[0])});
   $('acts').replaceChildren(...PETS[id].acts.map(([n,en,th])=>{const b=document.createElement('button');b.textContent=lang==='th'?th:en;b.dataset.act=n;b.onclick=()=>pilot.act(n);return b}));
 }
 if(keep.get('bait')==='0')$('bait').checked=false;
