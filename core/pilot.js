@@ -61,7 +61,8 @@ function createPilot(canvas,{size,scale=2,hidden=false,pet='cat'}){
 function portrait(canvas,id,{fit=1,seed=1}={}){
   const g=canvas.getContext('2d'),n=canvas.width,q=PETS[id].make(0,0),m={x:0,y:0,vx:0,speed:0,moved:true};q.t=seed;q.earT=[0,0];
   if(q instanceof Blade){q.a=-.8;q.h=-999;q.roll=.2;const u=n/(74*fit);q.X=q.Y=0;const a=q.a;q.tas.forEach((p,i)=>{p.x=p.px=-Math.cos(a)*17;p.y=p.py=-Math.sin(a)*17+i*2.2});g.setTransform(u,0,0,u,n/2-u*11,n/2+u*13);q.draw(g);return}
-  if(q instanceof Chain){const fly=q.K.fly;q.lookA=1.2;
+  if(q instanceof Flyer){m.x=0;m.y=0;q.x=q.y=0;if(id==='butterfly'){q.th=.5;q.open=.32;q.pitch=.25;q.mode='perch'}else if(id==='ghost'){q.look=[1.6,1];q.t=1}else{q.th=-.42;q.pitch=.12;q.bank=-.25;q.trail=[]}q.blinkT=0}
+  else if(q instanceof Chain){const fly=q.K.fly;q.lookA=1.2;
     if(id==='koi'){for(let i=0;i<150;i++){m.x=q.x+Math.cos(.55)*90;m.y=q.y+Math.sin(.55)*90;q.update(1/90,m)}}
     else{q.c=[0,0];q.side=1;q.mode='coil';for(let i=0;i<260;i++){m.x=q.c[0]+9;m.y=q.c[1]+24;q.idle=0;q.blinkT=0;q.blink=9;q.tongue=.3;q.update(1/90,m)}}
   }else{for(let i=0;i<130;i++){q.hold=true;q.th=1.05;q.mode='sit';q.idle=0;q.blink=9;q.blinkT=0;m.x=q.x+Math.cos(1.2)*33;m.y=q.y+Math.sin(1.2)*33;q.update(1/90,m);q.earT=[0,0]}q.th=1.05}
@@ -80,6 +81,9 @@ const BAIT={
   snake:outlined("<path fill='#fbeecb' d='M16 4c5 0 9 8 9 14a9 9 0 0 1-18 0C7 12 11 4 16 4z'/>","<g fill='#c99a5b'><circle cx='13' cy='12' r='1.300'/><circle cx='19.500' cy='15' r='1.600'/><circle cx='12.500' cy='19' r='1.500'/><circle cx='18' cy='22.500' r='1.200'/></g>"),
   dragon:outlined("<path fill='#f59a35' d='M16 28C8 28 5 22 6 17c1-4 4-5 4-10 3 1 5 3 5.500 6C17 10 17 6 15.500 3 22 5 27 12 26 19c-.800 5-4.500 9-10 9z'/>","<circle cx='16' cy='18.500' r='6' fill='#fdf3d0' stroke='#d8402f' stroke-width='1.600'/><circle cx='14' cy='16.500' r='1.600' fill='#fff'/>"),
   koi:outlined("<circle cx='16' cy='16' r='5' fill='#c98a4b'/><circle cx='7' cy='21' r='2.800' fill='#c98a4b'/><circle cx='24.500' cy='10' r='2.800' fill='#c98a4b'/>","<circle cx='14.500' cy='14.500' r='1.400' fill='#f0c896'/>"),
+  butterfly:outlined("<g fill='#f48fb1'><circle cx='16' cy='8.500' r='5'/><circle cx='23.300' cy='13.700' r='5'/><circle cx='20.500' cy='22.300' r='5'/><circle cx='11.500' cy='22.300' r='5'/><circle cx='8.700' cy='13.700' r='5'/></g>",`<g fill='#f48fb1'><circle cx='16' cy='8.500' r='4'/><circle cx='23.300' cy='13.700' r='4'/><circle cx='20.500' cy='22.300' r='4'/><circle cx='11.500' cy='22.300' r='4'/><circle cx='8.700' cy='13.700' r='4'/><circle cx='16' cy='16' r='6'/></g><circle cx='16' cy='16' r='4' fill='#f8cf62' stroke='${LINE}' stroke-width='1.500'/>`),
+  ghost:outlined("<path fill='#f7c948' d='M10 12 3.500 9l1.500 7-1.500 7 6.500-3zM22 12l6.500-3-1.500 7 1.500 7-6.500-3z'/><circle cx='16' cy='16' r='7' fill='#ef6f8a'/>","<path d='M12.500 11.500c3 2 3 7 0 9M18 9.800c3.500 3 3.500 9.500 0 12.400' fill='none' stroke='#fff' stroke-width='1.800'/>"),
+  plane:outlined("<path fill='#fff' d='M9 24a5.500 5.500 0 0 1-.500-11A8 8 0 0 1 23.500 12 6 6 0 0 1 23 24z'/>","<circle cx='16' cy='16.500' r='1.700' fill='#3d8fc4'/>"),
   jian:target('#1f7f7a'),dao:target('#c8412f')
 };
 const pointerCss=id=>`url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='32' height='32'>${BAIT[id]}</svg>`)}") 16 16, auto`;

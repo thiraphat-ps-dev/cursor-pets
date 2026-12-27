@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Cursor Pets</title>
-<meta name="description" content="Cats, dogs, dragons and flying swords that follow your mouse.">
+<meta name="description" content="Cats, dragons, a little ghost, a paper plane and flying swords that follow your mouse.">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:">
 <link rel="canonical" href="https://thiraphat-ps-dev.github.io/cursor-pets/">
 <link rel="icon" href="extension/icons/48.png">
 <meta property="og:title" content="Cursor Pets">
-<meta property="og:description" content="Cats, dogs, dragons and flying swords that follow your mouse.">
+<meta property="og:description" content="Cats, dragons, a little ghost, a paper plane and flying swords that follow your mouse.">
 <meta property="og:image" content="https://thiraphat-ps-dev.github.io/cursor-pets/og.png">
 <meta property="og:url" content="https://thiraphat-ps-dev.github.io/cursor-pets/">
 <meta name="twitter:card" content="summary_large_image">
@@ -25,9 +25,9 @@ h1{font-size:clamp(30px,5vw,52px);line-height:1.2;margin:0 0 .35em;font-weight:7
 header p{margin:0;color:var(--soft)}
 #lang{position:fixed;right:20px;top:20px;z-index:1}
 .ui{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);width:max-content;max-width:calc(100vw - 20px);background:var(--card);border-radius:20px;padding:12px 14px;z-index:1;display:grid;gap:10px;justify-items:center}
-#pets{display:flex;gap:4px;max-width:100%;overflow-x:auto;scrollbar-width:none;touch-action:pan-x}
-#pets button{flex:none;width:92px;padding:6px 4px 5px;background:none;border-radius:14px;font-size:14px;line-height:1.3;display:grid;justify-items:center;gap:2px;color:var(--soft)}
-#pets canvas{width:62px;height:62px;display:block;pointer-events:none}
+#pets{display:flex;gap:4px;max-width:100%;overflow-x:auto;scrollbar-width:thin;touch-action:pan-x}
+#pets button{flex:none;width:86px;padding:6px 4px 5px;background:none;border-radius:14px;font-size:14px;line-height:1.3;display:grid;justify-items:center;gap:2px;color:var(--soft)}
+#pets canvas{width:58px;height:58px;display:block;pointer-events:none}
 #pets button:hover{background:var(--bg);color:var(--ink)}
 #pets button[aria-pressed=true]{background:var(--pick);color:var(--ink);font-weight:700;box-shadow:inset 0 0 0 2px var(--accent)}
 .row{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;justify-content:center}
@@ -67,12 +67,18 @@ const TEXT={
     quad:'Move and it runs after you. Click nearby for a paw, or far away for a leap. Scroll to roll it, drag to lift it, shake to make it dizzy. Leave it alone and it falls asleep.',
     snake:'It slithers after you along the exact path its head took. Click to make it strike, scroll and it bites its tail and rolls away. Drag to dangle it, then let go.',
     dragon:'It circles your pointer in the air. Click and it breathes fire, scroll for a loop, drag to fly it by the nose. Leave it alone and it curls up to sleep.',
+    butterfly:'It flutters on a crooked path and settles on the pointer when your hand is still. Click to startle it, scroll for a spiral, shake and it tumbles down.',
+    ghost:'It floats beside you. Click for a boo, click far away and it vanishes and pops up there. Drag it and it stretches. Leave it alone and it plays hide and seek.',
+    plane:'It cannot hover, so it circles your pointer and banks into every turn. Drag and let go while moving to throw it. Scroll for a loop, shake to crumple it. Keep still and it lands.',
     koi:'It swims through the page as if it were a pond. Click to feed it, scroll for a loop, drag to hook it.',
     blade:'It flies point first and hovers at your hand. Click to cut, click far away to thrust, scroll to whirl it. Drag and you are holding the grip. Leave it and it plants itself in the ground.'},
   th:{title:'เลือกว่าให้อะไรตามเมาส์',size:'ขนาด',dark:'พื้นมืด',bait:'เมาส์ประจำตัว',other:'English',pets:'ตัวที่ตามเมาส์',
     quad:'ขยับเมาส์แล้วมันจะวิ่งตาม คลิกใกล้ ๆ ให้ยื่นอุ้งเท้า คลิกไกลให้กระโดด เลื่อนล้อให้กลิ้ง ลากเพื่ออุ้ม เขย่าให้มึน ปล่อยไว้เฉย ๆ เดี๋ยวก็หลับ',
     snake:'เลื้อยตามรอยหัวตัวเองเป๊ะ คลิกให้ฉก เลื่อนล้อแล้วมันจะงับหางกลิ้งเป็นวง ลากเพื่อหิ้ว แล้วลองปล่อยดู',
     dragon:'บินวนรอบเมาส์ คลิกให้พ่นไฟ เลื่อนล้อให้ตีลังกา ลากเพื่อจูงบิน ปล่อยไว้เฉย ๆ จะขดตัวหลับ',
+    butterfly:'บินส่ายไปมา พอมือนิ่งจะมาเกาะบนเมาส์ คลิกให้ตกใจ เลื่อนล้อให้บินวนขึ้น เขย่าแล้วจะร่วง',
+    ghost:'ลอยอยู่ข้าง ๆ คลิกให้แฮ่ คลิกไกลแล้วจะหายตัวไปโผล่ตรงนั้น ลากแล้วตัวจะยืด ปล่อยไว้เฉย ๆ จะเล่นซ่อนแอบ',
+    plane:'หยุดลอยไม่ได้ เลยบินวนรอบเมาส์และเอียงปีกทุกครั้งที่เลี้ยว ลากแล้วปล่อยระหว่างขยับเพื่อปา เลื่อนล้อให้ตีลังกา เขย่าเพื่อขยำ อยู่นิ่ง ๆ แล้วจะลงจอด',
     koi:'ว่ายไปทั่วหน้าเหมือนอยู่ในบ่อ คลิกให้ตอด เลื่อนล้อให้ตีลังกา ลากเพื่อตกปลา',
     blade:'บินเอาปลายนำ แล้วลอยรออยู่ข้างมือ คลิกให้ฟัน คลิกไกลให้แทง เลื่อนล้อให้ควง ลากเพื่อจับด้ามเหวี่ยงเอง ปล่อยไว้เฉย ๆ จะปักลงพื้น'}
 };
@@ -82,7 +88,7 @@ let lang=keep.get('lang')||(navigator.language.startsWith('th')?'th':'en');
 const first=location.hash.slice(1),stored=keep.get('pet');
 const pilot=createPilot($('stage'),{size:()=>({w:innerWidth,h:innerHeight}),scale:2,pet:PETS[first]?first:PETS[stored]?stored:'cat'});
 
-for(const id in PETS){const b=document.createElement('button'),c=document.createElement('canvas'),s=document.createElement('span');c.width=c.height=62*Math.min(3,Math.ceil(devicePixelRatio||1));b.dataset.pet=id;b.append(c,s);b.onclick=()=>pick(id);$('pets').append(b);portrait(c,id,{fit:1.05})}
+for(const id in PETS){const b=document.createElement('button'),c=document.createElement('canvas'),s=document.createElement('span');c.width=c.height=58*Math.min(3,Math.ceil(devicePixelRatio||1));b.dataset.pet=id;b.append(c,s);b.onclick=()=>pick(id);$('pets').append(b);portrait(c,id,{fit:1.05})}
 function pick(id){pilot.setPet(id);keep.set('pet',id);history.replaceState(null,'','#'+id);bait();words()}
 const bait=()=>{document.documentElement.classList.toggle('bait',$('bait').checked);document.documentElement.style.setProperty('--bait',pointerCss(pilot.pet))};
 function words(){

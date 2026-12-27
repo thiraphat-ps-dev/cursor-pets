@@ -1,12 +1,12 @@
 # Cursor Pets · ตัวตามเมาส์
 
-A cat, a dog, a snake, a dragon, a koi and two flying swords that follow your mouse. In English and Thai.
+A cat, a dog, a snake, a dragon, a koi, a butterfly, a little ghost, a paper plane and two flying swords that follow your mouse. In English and Thai.
 
 **Live:** https://thiraphat-ps-dev.github.io/cursor-pets/
 
-แมว หมา งู มังกร ปลาคาร์ป กระบี่ และดาบ ที่ตามเมาส์ของคุณ แต่ละตัวขยับไม่เหมือนกัน
+แมว หมา งู มังกร ปลาคาร์ป ผีเสื้อ ผีน้อย เครื่องบินกระดาษ กระบี่ และดาบ ที่ตามเมาส์ของคุณ แต่ละตัวขยับไม่เหมือนกัน
 
-![Seven followers: cat, dog, snake, dragon, koi, jian and dao](og.png)
+![The followers: cat, dog, snake, dragon, koi, butterfly, ghost, paper plane, jian and dao](og.png)
 
 Everything is drawn in code on a small canvas. No libraries, no pictures, no network requests.
 
@@ -40,7 +40,7 @@ node build.mjs
 
 | Folder | What it holds |
 |---|---|
-| `core/` | `base` projection, eyes and effects · `cat` cat and dog · `chain` snake, dragon, koi · `blade` swords · `pilot` pointer handling |
+| `core/` | `base` projection, eyes and effects · `cat` cat and dog · `chain` snake, dragon, koi · `blade` swords · `flyers` butterfly, ghost, paper plane · `pilot` pointer handling |
 | `src/` | The web page and the icon source |
 | `extension/` | The browser extension |
 
