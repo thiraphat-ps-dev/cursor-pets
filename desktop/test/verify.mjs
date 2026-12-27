@@ -9,6 +9,8 @@ const checks={
   'the pointer moved':span('x')>200,
   'the pointer it saw is the real one':late.filter(e=>Math.hypot(e.x+r.display.x-e.cursor.x,e.y+r.display.y-e.cursor.y)<60).length>late.length*.8,
   'the pet moved after it':span('px')>100,
+  'a friend came along in a party hat':late.every(e=>e.pals===1&&e.hat==='party'),
+  'the ball was thrown':late.some(e=>e.ball),
   'the click library loads':r.native===true,
   'the click listener runs (macOS needs permission first)':r.hooked||r.platform==='darwin',
   'scrolling reached the pet, when clicks are allowed':!r.hooked||modes.includes('roll'),

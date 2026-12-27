@@ -1,6 +1,10 @@
 A test version. Every build is opened automatically on GitHub's Mac and Windows machines, but it has not been used by a person on a Mac yet. Please report what breaks.
 
-New in 0.1.1: uses less of the processor. The pet is drawn 60 times a second only for tricks and fast runs, 30 otherwise, and 12 while it sleeps.
+New in 0.1.2: 152 followers in twelve groups instead of ten, clothes, up to two friends walking along, a ball, snacks, dancing, and a button that picks a pet for you. Homes are on the web page only.
+
+ใหม่ใน 0.1.2: มีให้เลือก 152 ตัวใน 12 หมวด แต่งตัวได้ ชวนเพื่อนมาด้วยได้ 2 ตัว โยนบอล ให้ขนม เต้น และสุ่มตัวได้ ส่วนบ้านยังมีเฉพาะบนหน้าเว็บ
+
+To update, quit the old version from its icon and install this one over it. Your settings stay.
 
 แอปรุ่นทดลอง ให้ตัวละครตามเมาส์ได้ทั้งเครื่อง
 

@@ -4,16 +4,17 @@
 const {app,BrowserWindow,Tray,Menu,screen,globalShortcut,ipcMain,nativeImage,systemPreferences,dialog,shell}=require('electron');
 const fs=require('node:fs'),path=require('node:path');
 const mac=process.platform==='darwin',HOTKEY='CommandOrControl+Alt+C';
-const DEFAULTS={on:true,pet:'cat',scale:1.5,leap:true,drag:true,wheel:true,shake:true,capture:false};
+const DEFAULTS={on:true,pet:'cat',scale:1.5,leap:true,drag:true,wheel:true,shake:true,capture:false,wear:{},pals:[]};
 // --self-test=<folder>: run for a few seconds with fixed settings, write down what happened, then quit
 const TEST=(process.argv.find(a=>a.startsWith('--self-test='))||'').slice(12);
-let pets={},conf={...DEFAULTS},win=null,tray=null,display=null,ready=false,hooked=false,first=false,waiting=0,movedAt=0,poll=0,last={x:NaN,y:NaN};
+let pets={},clothes={},conf={...DEFAULTS},win=null,tray=null,display=null,ready=false,hooked=false,first=false,waiting=0,movedAt=0,poll=0,last={x:NaN,y:NaN};
 
 if(!app.requestSingleInstanceLock())app.quit();
 else app.whenReady().then(start);
 
 const file=()=>path.join(app.getPath('userData'),'settings.json');
-const load=()=>{if(TEST){conf={...DEFAULTS,pet:'dragon',scale:3,capture:true};return}first=!fs.existsSync(file());try{conf={...DEFAULTS,...JSON.parse(fs.readFileSync(file(),'utf8'))}}catch{}};
+const load=()=>{if(TEST){conf={...DEFAULTS,pet:'dragon',scale:3,capture:true,pals:['corgi'],wear:{corgi:{hat:'party',body:'cape'}}};return}first=!fs.existsSync(file());try{conf={...DEFAULTS,...JSON.parse(fs.readFileSync(file(),'utf8'))}}catch{}
+  if(!Array.isArray(conf.pals))conf.pals=[];if(!conf.wear||typeof conf.wear!=='object')conf.wear={}};
 const save=o=>{Object.assign(conf,o);if(!TEST)try{fs.writeFileSync(file(),JSON.stringify(conf))}catch{}apply()};
 const send=(...a)=>{if(ready&&win&&!win.isDestroyed())win.webContents.send('cat',...a)};
 const th=()=>app.getLocale().startsWith('th'),t=(e,h)=>th()?h:e;
@@ -28,7 +29,7 @@ function start(){
   win.setIgnoreMouseEvents(true);
   win.setAlwaysOnTop(true,'screen-saver');
   if(mac)win.setVisibleOnAllWorkspaces(true,{visibleOnFullScreen:true});
-  ipcMain.on('ready',(_,p)=>{pets=p;ready=true;apply();if(TEST)selfTest();else if(first)welcome()});
+  ipcMain.on('ready',(_,p,w)=>{pets=p;clothes=w;ready=true;if(!Object.hasOwn(pets,conf.pet))conf.pet='cat';conf.pals=conf.pals.filter(id=>Object.hasOwn(pets,id)).slice(0,2);apply();if(TEST)selfTest();else if(first)welcome()});
   win.loadFile('overlay.html');
   screen.on('display-metrics-changed',()=>place(screen.getDisplayNearestPoint(screen.getCursorScreenPoint())));
   screen.on('display-removed',()=>place(screen.getPrimaryDisplay()));
@@ -89,9 +90,10 @@ async function welcome(){
 }
 
 function selfTest(){
-  const log=[],js=c=>win.webContents.executeJavaScript(c),t0=Date.now();let native=false;try{native=!!require('uiohook-napi').uIOhook}catch(e){native=e.message}
+  let thrown=false;const log=[],js=c=>win.webContents.executeJavaScript(c),t0=Date.now();let native=false;try{native=!!require('uiohook-napi').uIOhook}catch(e){native=e.message}
   const timer=setInterval(async()=>{
-    const p=screen.getCursorScreenPoint(),o=await js('({pet:pilot.pet,mode:pilot.cat.mode,shown:pilot.isShown(),x:Math.round(pilot.m.sx),y:Math.round(pilot.m.sy),px:Math.round(pilot.cat.x*3),py:Math.round(pilot.cat.y*3*CursorPets.S)})').catch(e=>({error:e.message}));
+    const p=screen.getCursorScreenPoint(),o=await js('({pet:pilot.pet,mode:pilot.cat.mode,shown:pilot.isShown(),x:Math.round(pilot.m.sx),y:Math.round(pilot.m.sy),px:Math.round(pilot.cat.x*3),py:Math.round(pilot.cat.y*3*CursorPets.S),pals:pals.filter(p=>p.pilot.isShown()).length,hat:pals[0]&&pals[0].pilot.wear&&pals[0].pilot.wear.hat,ball:play.on})').catch(e=>({error:e.message}));
+    if(!thrown&&Date.now()-t0>7000){thrown=true;send('play','ball')}
     log.push({t:Date.now()-t0,cursor:p,visible:win.isVisible(),...o});
     if(Date.now()-t0<9000)return;
     clearInterval(timer);fs.mkdirSync(TEST,{recursive:true});fs.writeFileSync(path.join(TEST,'overlay.png'),(await win.webContents.capturePage()).toPNG());
@@ -102,14 +104,29 @@ function selfTest(){
 function menu(){
   const who=f=>Object.entries(pets).filter(([,p])=>f(p)).map(([id,p])=>({label:t(p.en,p.th),type:'radio',checked:conf.pet===id,click:()=>save({pet:id})}));
   const box=(label,k)=>({label,type:'checkbox',checked:conf[k],click:i=>save({[k]:i.checked})});
+  // friends: up to two walk along
+  const pal=id=>({label:t(pets[id].en,pets[id].th),click:()=>save({pals:[...conf.pals.filter(p=>p!==id),id]})});
+  const groups=f=>[...new Map(Object.values(pets).map(p=>[p.group[0],p.group])).values()].map(([en,th])=>({label:t(en,th),submenu:f(p=>p.group[0]===en)}));
+  // each pet keeps its own clothes
+  const mine=conf.wear[conf.pet]||{},slots=pets[conf.pet]?.slots||[],dress=o=>save({wear:{...conf.wear,[conf.pet]:o}}),any=l=>l[Math.floor(Math.random()*l.length)];
+  const SLOT={hat:['Head','หัว'],face:['Face','หน้า'],neck:['Neck','คอ'],body:['Body','ตัว']};
+  const wear=slots.length?[{label:t('Surprise me','สุ่มชุด'),click:()=>{const o={};for(const s of slots)if(Math.random()<.75)o[s]=any(clothes[s])[0];dress(Object.keys(o).length?o:{hat:'party'})}},
+    {label:t('Take everything off','ถอดหมด'),enabled:slots.some(s=>mine[s]),click:()=>dress({})},{type:'separator'},
+    ...slots.map(s=>({label:t(...SLOT[s]),submenu:[['',t('Nothing','ไม่ใส่'),t('Nothing','ไม่ใส่')],...clothes[s]].map(([k,e,h])=>({label:t(e,h),type:'radio',checked:(mine[s]||'')===k,click:()=>dress({...mine,[s]:k})}))}))]:[];
   const act=(label,n)=>({label,click:()=>send('act',n)});
   tray.setContextMenu(Menu.buildFromTemplate([
     {label:t('Show','แสดง'),type:'checkbox',checked:conf.on,accelerator:HOTKEY,registerAccelerator:false,click:i=>save({on:i.checked})},
     ...(mac&&!hooked?[{label:t('Allow clicks and scrolling…','อนุญาตให้รู้จังหวะคลิกและเลื่อน…'),click:allow}]:[]),
     {type:'separator'},
-    {label:t('Follower','ตัวละคร'),submenu:[...new Map(Object.values(pets).map(p=>[p.group[0],p.group])).values()].map(([en,th])=>({label:t(en,th),submenu:who(p=>p.group[0]===en)}))},
+    {label:t('Follower','ตัวละคร'),submenu:groups(who)},
+    {label:t('Pick one for me','สุ่มตัวให้หน่อย'),click:()=>save({pet:any(Object.keys(pets).filter(id=>id!==conf.pet))})},
+    {label:t('Friends (up to 2)','เพื่อน (ชวนได้ 2 ตัว)'),submenu:[...conf.pals.map(id=>({label:t(`Send ${pets[id].en} home`,`ให้${pets[id].th}กลับบ้าน`),click:()=>save({pals:conf.pals.filter(p=>p!==id)})})),
+      ...(conf.pals.length===1?[{type:'separator'}]:[]),...(conf.pals.length<2?groups(f=>Object.keys(pets).filter(id=>f(pets[id])&&!conf.pals.includes(id)).map(pal)):[])]},
+    {label:t('Clothes','แต่งตัว'),enabled:!!wear.length,submenu:wear},
     {label:t('Size','ขนาด'),submenu:[[1,'S'],[1.5,'M'],[2,'L'],[3,'XL']].map(([v,l])=>({label:l,type:'radio',checked:conf.scale===v,click:()=>save({scale:v})}))},
     {label:t('Moves','ท่าทาง'),submenu:(pets[conf.pet]?.acts||[]).map(([n,e,h])=>act(t(e,h),n))},
+    {label:t('Throw a ball','โยนบอล'),enabled:conf.on,click:()=>send('play','ball')},
+    {label:t('Give a snack','ให้ขนม'),enabled:conf.on,click:()=>send('play','snack')},
     {type:'separator'},
     box(t('Leap at far clicks','กระโจนเมื่อคลิกไกล'),'leap'),box(t('Hang on while dragging','เกาะเมาส์ตอนลาก'),'drag'),
     box(t('Roll when scrolling','กลิ้งตอนเลื่อนล้อ'),'wheel'),box(t('Get dizzy when shaken','มึนเมื่อเขย่าเมาส์'),'shake'),
