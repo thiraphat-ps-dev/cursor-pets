@@ -165,40 +165,42 @@ const blob=(a,...ps)=>{const p=new Path2D();p.moveTo(px(a),py(a));for(let i=0;i<
 
 /* ---- green snake ---- */
 const SNAKE={
+  tone:['#5fc062','#37853f','#3f9a4c','#1f5a2b','#f6e9b0'],
   n:34,seg:2.4,lift:3.6,box:{w:230,h:220,up:125},wave:27,wiggle:.85,fast:180,coil:[13.5,7,6],rise:19,headR:5.6,sleep:'coil',
   rad:u=>u<.08?3.3:u<.6?3.9:lerp(3.9,1,(u-.6)/.4),
   skin:i=>i%6===4?'#f3d36a':i%6===5||i%6===3?'#3f9a4c':'#58b85c',shade:i=>i%6===4?'#cda63e':i%6===5||i%6===3?'#2b7038':'#37853f',shine:'rgba(220,255,200,.35)',
   skull(p,ax){const{H,hd}=ax;ball(p,hd,5.8);cone(p,H(1.6,0,-.2),5.6,H(6.6,0,-1.1),4.1)},
   head(g,ax,c){
-    const{H,F}=ax,p=new Path2D();
+    const T=this.tone,{H,F}=ax,p=new Path2D();
     // tongue first, so the snout covers its root
     if(c.tongue>0&&c.mode!=='sleep'){const l=4.5+Math.sin(c.tongue*40)*1.2,a=H(9,0,-2.4),b=H(10.5+l,0,-3),e1=H(12.6+l,1.5,-2.6+Math.sin(c.t*30)*.7),e2=H(12.6+l,-1.5,-2.6-Math.sin(c.t*30)*.7);
       lines(.95,'#d8402f',g=>{g.moveTo(px(a),py(a));g.lineTo(px(b),py(b));g.lineTo(px(e1),py(e1));g.moveTo(px(b),py(b));g.lineTo(px(e2),py(e2))})(g)}
-    this.skull(p,ax);g.strokeStyle=LINE;g.lineWidth=1.1;g.stroke(p);cel(g,p,'#5fc062','#37853f',-.6,-1.6);
+    this.skull(p,ax);g.strokeStyle=LINE;g.lineWidth=1.1;g.stroke(p);cel(g,p,T[0],T[1],-.6,-1.6);
     // darker crown and pale jaw
-    g.save();g.clip(p);ax.on(g,0,1.2,5.4,()=>{g.fillStyle='#3f9a4c';g.beginPath();g.moveTo(0,-4.2);g.lineTo(2.3,.4);g.lineTo(0,3.4);g.lineTo(-2.3,.4);g.closePath();g.fill()},.1);
-    ax.on(g,0,-.75,8.2,()=>{g.fillStyle='#f6e9b0';g.beginPath();g.ellipse(0,1.2,4.6,3,0,0,TAU);g.fill()},.0);g.restore();
-    chainEyes(g,ax,c,{a:.72,b:.42,r:6.2,k:.82,iris:['#f0a52a','#ffe27a'],lid:'#1f5a2b'});
-    ax.on(g,0,-.2,10.6,()=>{lines(.55,'#1f5a2b',g=>{g.moveTo(-3,.4);g.quadraticCurveTo(0,2.4,3,.4)})(g);g.fillStyle='#1f5a2b';for(const s of[-1,1]){g.beginPath();g.arc(s*1.1,-1.3,.38,0,TAU);g.fill()}},.05);
+    g.save();g.clip(p);ax.on(g,0,1.2,5.4,()=>{g.fillStyle=T[2];g.beginPath();g.moveTo(0,-4.2);g.lineTo(2.3,.4);g.lineTo(0,3.4);g.lineTo(-2.3,.4);g.closePath();g.fill()},.1);
+    ax.on(g,0,-.75,8.2,()=>{g.fillStyle=T[4];g.beginPath();g.ellipse(0,1.2,4.6,3,0,0,TAU);g.fill()},.0);g.restore();
+    chainEyes(g,ax,c,{a:.72,b:.42,r:6.2,k:.82,iris:['#f0a52a','#ffe27a'],lid:T[3]});
+    ax.on(g,0,-.2,10.6,()=>{lines(.55,T[3],g=>{g.moveTo(-3,.4);g.quadraticCurveTo(0,2.4,3,.4)})(g);g.fillStyle=T[3];for(const s of[-1,1]){g.beginPath();g.arc(s*1.1,-1.3,.38,0,TAU);g.fill()}},.05);
   }
 };
 PETS.snake={en:'Green snake',th:'งูเขียว',make:(x,y)=>new Chain(x,y,SNAKE),acts:[['swat','Strike','ฉก'],['leap','Lunge','พุ่ง'],['coil','Coil up','ขดตัว'],['roll','Hoop','กลิ้งเป็นวง'],['dizzy','Get dizzy','มึน'],['sleep','Nap','นอน']]};
 
 /* ---- dragon ---- */
 const DRAGON={
+  tone:['#e25a3d','#a52d20','#d5432f','#f2b632','#c9861d','#7a1d14','#f7d583'],
   n:44,seg:2.6,lift:26,fly:true,box:{w:300,h:290,up:185},wave:54,wiggle:.5,bob:7,fast:240,cruise:58,orbit:34,loop:15,float:60,coil:[19,9,7],rise:22,headR:6.4,sleep:'coil',hit:'fire',
   rad:u=>u<.05?3.6:u<.45?lerp(4,4.9,(u-.05)/.4):lerp(4.9,1.2,(u-.45)/.55),
   skin:i=>i%2?'#d5432f':'#e25a3d',shade:()=>'#f0bd55',shine:null,
   onHit(c,m){const a=c.headPos||c.pts[0];for(let i=0;i<16;i++){const u=.25+Math.random()*.5;c.fx.push(fxAt('fire',a[0],a[1],a[2],u,{vx:(m.x-a[0])/.4+(Math.random()-.5)*40,vy:(m.y-a[1])/.4+(Math.random()-.5)*40,vz:(3-a[2])/.4+Math.random()*20,r:2+Math.random()*2.6}))}},
   parts(c,{P,rad,frame,items}){
-    const gold='#f2b632',goldS='#c9861d';
+    const gold=this.tone[3],goldS=this.tone[4];
     // back spikes
     for(let i=2;i<this.n-3;i+=2){const p=P[i],f=frame(i),r=rad(i),h=lerp(5.2,2.6,i/this.n),up=[0,0,1],a=add(add(p,f.f,1.7),up,r*.7),b=add(add(p,f.f,-1.9),up,r*.7),t=add(add(p,f.f,-3.2),up,r+h),s=poly(a,t,b);
       items.push({k:depth(p)+r*S*.9,out:s,draw:g=>{g.strokeStyle=LINE;g.lineWidth=.8;g.stroke(s);cel(g,s,gold,goldS,-.3,-.3)}})}
     // four short legs that paddle
     for(const i of[10,25])for(const sg of[-1,1]){const p=P[i],f=frame(i),sw=Math.sin(c.phase*1.3+(i>12?2:0)+sg)*3,a=add(p,f.r,sg*3),k=add(add(add(p,f.r,sg*7),f.f,-2+sw*.4),[0,0,1],-3.5),e=add(add(add(p,f.r,sg*7.4),f.f,1.5+sw),[0,0,1],-8);
       const q=new Path2D();cone(q,a,3,k,2.2);cone(q,k,2.2,e,1.7);const cl=[-1,0,1].map(v=>add(add(add(e,f.f,3.2),f.r,v*2),[0,0,1],-1));
-      items.push({k:depth(p)+f.r[1]*sg*C*4-1,out:q,draw:g=>{g.strokeStyle=LINE;g.lineCap='round';g.lineWidth=2.1;g.beginPath();for(const v of cl){g.moveTo(px(e),py(e));g.lineTo(px(v),py(v))}g.stroke();g.strokeStyle='#fff3d6';g.lineWidth=1;g.stroke();g.strokeStyle=LINE;g.lineWidth=1.1;g.stroke(q);cel(g,q,'#d5432f','#a52d20',-.5,-.7)}})}
+      items.push({k:depth(p)+f.r[1]*sg*C*4-1,out:q,draw:g=>{g.strokeStyle=LINE;g.lineCap='round';g.lineWidth=2.1;g.beginPath();for(const v of cl){g.moveTo(px(e),py(e));g.lineTo(px(v),py(v))}g.stroke();g.strokeStyle='#fff3d6';g.lineWidth=1;g.stroke();g.strokeStyle=LINE;g.lineWidth=1.1;g.stroke(q);cel(g,q,this.tone[2],this.tone[1],-.5,-.7)}})}
     // tail flame
     {const p=P[this.n],f=frame(this.n),w=Math.sin(c.t*6)*2,t=(l,s)=>add(add(p,f.f,-l),f.r,s),s=blob(add(p,f.f,2),t(4,6),t(11,5+w),t(8,2),t(17,w),t(8,-2),t(11,-5+w),t(4,-6),add(p,f.f,2));items.push({k:depth(p)+.1,out:s,draw:g=>{g.strokeStyle=LINE;g.lineWidth=.9;g.stroke(s);cel(g,s,gold,goldS,-.4,-.5)}})}
   },
@@ -206,14 +208,14 @@ const DRAGON={
   head(g,ax,c){
     const{H,F}=ax,face=depth(F),w=a=>Math.sin(c.t*4+a);
     const horn=sg=>{const q=new Path2D();cone(q,H(-1.5,sg*3,4.6),1.8,H(-5.5,sg*4.6,9),1.4);cone(q,H(-5.5,sg*4.6,9),1.4,H(-11,sg*4.2,11.5),.6);cone(q,H(-5.5,sg*4.6,9),1.1,H(-5.5,sg*7.2,12.6),.5);g.strokeStyle=LINE;g.lineWidth=2;g.stroke(q);cel(g,q,'#fbe9c0','#d9b878',-.3,-.4)};
-    const mane=()=>{for(const[a,z,l]of[[-1.3,1,9],[1.3,1,9],[-.75,4,10],[.75,4,10],[-1.7,-3,7],[1.7,-3,7],[0,5.6,10]]){const b=Math.sin(a)*5.6,q=blob(H(0,b-1.6,z),H(-4,b*1.5,z+1.5),H(-l,b*1.8+w(a)*1.2,z+w(a*2)),H(-4,b*1.2,z-1.5),H(0,b+1.6,z-1.4));g.strokeStyle=LINE;g.lineWidth=2;g.stroke(q);cel(g,q,'#f2b632','#c9861d',-.4,-.5)}};
+    const mane=()=>{for(const[a,z,l]of[[-1.3,1,9],[1.3,1,9],[-.75,4,10],[.75,4,10],[-1.7,-3,7],[1.7,-3,7],[0,5.6,10]]){const b=Math.sin(a)*5.6,q=blob(H(0,b-1.6,z),H(-4,b*1.5,z+1.5),H(-l,b*1.8+w(a)*1.2,z+w(a*2)),H(-4,b*1.2,z-1.5),H(0,b+1.6,z-1.4));g.strokeStyle=LINE;g.lineWidth=2;g.stroke(q);cel(g,q,this.tone[3],this.tone[4],-.4,-.5)}};
     const whisk=()=>{for(const sg of[-1,1]){const a=H(11,sg*2.6,-1),b=H(12,sg*9,1+w(sg)*1.5),e=H(3,sg*13+w(sg+1)*2,2+w(sg*2)*3);for(const[s,l]of[[LINE,2],['#f8cf62',1]])lines(l,s,g=>{g.moveTo(px(a),py(a));g.quadraticCurveTo(px(b),py(b),px(e),py(e))})(g)}};
     if(face>0)mane();horn(-1);horn(1);if(face<=.1)whisk();
-    const p=new Path2D();this.skull(p,ax);g.strokeStyle=LINE;g.lineWidth=1.1;g.stroke(p);cel(g,p,'#e25a3d','#a52d20',-.6,-1.6);
-    g.save();g.clip(p);ax.on(g,0,-.75,9.5,()=>{g.fillStyle='#f7d583';g.beginPath();g.ellipse(0,1.4,4.6,3.2,0,0,TAU);g.fill()},0);g.restore();
-    for(const sg of[-1,1])ax.on(g,sg*.6,.62,7.1,()=>lines(1.3,'#f2b632',g=>{g.moveTo(-2.4,.6-sg*.5);g.lineTo(2.4,.6+sg*.5)})(g));
-    chainEyes(g,ax,c,{a:.62,b:.3,r:6.9,k:.8,iris:['#2c9c6a','#b7f0a8'],lid:'#7a1d14'});
-    ax.on(g,0,-.12,15.2,()=>{g.fillStyle='#7a1d14';for(const s of[-1,1]){g.beginPath();g.ellipse(s*1.7,-1.2,.55,.75,0,0,TAU);g.fill()}lines(.6,'#7a1d14',g=>{g.moveTo(-3.2,1);g.quadraticCurveTo(-1.6,2.6,0,1.4);g.quadraticCurveTo(1.6,2.6,3.2,1)})(g);g.fillStyle='#fff';for(const s of[-1,1]){g.beginPath();g.moveTo(s*2.5,1.4);g.lineTo(s*2,3.1);g.lineTo(s*1.5,1.7);g.fill()}},.0);
+    const p=new Path2D();this.skull(p,ax);g.strokeStyle=LINE;g.lineWidth=1.1;g.stroke(p);cel(g,p,this.tone[0],this.tone[1],-.6,-1.6);
+    g.save();g.clip(p);ax.on(g,0,-.75,9.5,()=>{g.fillStyle=this.tone[6];g.beginPath();g.ellipse(0,1.4,4.6,3.2,0,0,TAU);g.fill()},0);g.restore();
+    for(const sg of[-1,1])ax.on(g,sg*.6,.62,7.1,()=>lines(1.3,this.tone[3],g=>{g.moveTo(-2.4,.6-sg*.5);g.lineTo(2.4,.6+sg*.5)})(g));
+    chainEyes(g,ax,c,{a:.62,b:.3,r:6.9,k:.8,iris:['#2c9c6a','#b7f0a8'],lid:this.tone[5]});
+    ax.on(g,0,-.12,15.2,()=>{g.fillStyle=this.tone[5];for(const s of[-1,1]){g.beginPath();g.ellipse(s*1.7,-1.2,.55,.75,0,0,TAU);g.fill()}lines(.6,this.tone[5],g=>{g.moveTo(-3.2,1);g.quadraticCurveTo(-1.6,2.6,0,1.4);g.quadraticCurveTo(1.6,2.6,3.2,1)})(g);g.fillStyle='#fff';for(const s of[-1,1]){g.beginPath();g.moveTo(s*2.5,1.4);g.lineTo(s*2,3.1);g.lineTo(s*1.5,1.7);g.fill()}},.0);
     if(face<=0)mane();if(face>.1)whisk();
   }
 };

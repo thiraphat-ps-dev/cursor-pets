@@ -60,9 +60,13 @@ function drawFx(g,list){
       else if(e.k==='bubble'){g.strokeStyle='#4f8fb5';g.lineWidth=.7;g.fillStyle='rgba(230,246,255,.7)';g.beginPath();g.arc(x+Math.sin(e.t*5)*1.5,y,e.r,0,TAU);g.fill();g.stroke()}
       else if(e.k==='spark'){const r=e.r*(1-u*.6);g.fillStyle=e.c;g.beginPath();for(let i=0;i<8;i++){const a=i*Math.PI/4+u*2,q=i%2?r*.42:r*1.5;g.lineTo(x+Math.cos(a)*q,y+Math.sin(a)*q)}g.closePath();g.fill()}
       else if(e.k==='mist'){g.fillStyle='rgba(207,198,230,.75)';g.beginPath();g.arc(x,y,e.r*(1+u*.8),0,TAU);g.fill()}
+      else if(e.k==='note'){const x2=x+Math.sin(e.t*4+e.r)*2;g.strokeStyle=g.fillStyle=e.c;g.lineWidth=1.1;g.lineCap='round';g.beginPath();g.moveTo(x2+1.4,y);g.lineTo(x2+1.4,y-6);g.lineTo(x2+3.8,y-4.6);g.stroke();g.beginPath();g.ellipse(x2,y,1.7,1.3,-.4,0,TAU);g.fill()}
       else if(e.k==='pow'){g.strokeStyle='#d8402f';g.lineWidth=1.1;g.lineCap='round';g.beginPath();for(let i=0;i<6;i++){const a=i/6*TAU+.3,r=4+u*5;g.moveTo(x+Math.cos(a)*r,y+Math.sin(a)*r);g.lineTo(x+Math.cos(a)*(r+2.6),y+Math.sin(a)*(r+2.6))}g.stroke()}
     }
     g.globalAlpha=1;
+    // what the pet says, in a small bubble
+    for(const e of list)if(e.k==='say'){const u=e.t/e.life,k=Math.min(1,u*9,(1-u)*7),x=e.x,y=e.y*S-e.z*C;g.save();g.translate(x,y);g.scale(k||.01,k||.01);g.font='700 7px "Leelawadee UI","Noto Sans Thai",system-ui,sans-serif';g.textAlign='center';const w=g.measureText(e.w).width/2+4;
+      g.beginPath();g.roundRect(-w,-13,w*2,11,5);g.moveTo(-2.4,-2.6);g.lineTo(0,1);g.lineTo(2.4,-2.6);g.lineJoin='round';g.strokeStyle=LINE;g.lineWidth=1.8;g.stroke();g.fillStyle='#fffdf6';g.fill();g.fillStyle=LINE;g.fillText(e.w,0,-4.8);g.restore()}
 }
 function stars(g,cx,cy,t,r0=12){for(let i=0;i<4;i++){const a=t*4.5+i*TAU/4,x=cx+Math.cos(a)*r0,y=cy+Math.sin(a)*4;
   g.beginPath();for(let j=0;j<10;j++){const r=j%2?1.1:2.6,b=j/10*TAU-Math.PI/2;g.lineTo(x+Math.cos(b)*r,y+Math.sin(b)*r)}g.closePath();g.lineJoin='round';g.strokeStyle=LINE;g.lineWidth=1;g.stroke();g.fillStyle='#f2b632';g.fill()}}
@@ -70,3 +74,4 @@ function stepFx(list,dt){for(const e of list){e.t+=dt;e.x+=e.vx*dt;e.y+=e.vy*dt;
 const fxAt=(k,x,y,z,life,o)=>({k,x,y,z,vx:0,vy:0,vz:0,t:0,life,r:1,...o});
 /* pets register here: id -> {en, th, make(x,y), acts} */
 const PETS={};
+const sayOf=c=>((c.id&&PETS[c.id].say)||['Hi','ไง'])[root.CursorPets.lang==='th'?1:0];

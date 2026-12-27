@@ -46,7 +46,9 @@ class Quad{
     else if(n==='leap'){if(this.ground()||this.mode==='sleep'){this.goal=null;this.set('crouch')}}
     else if(n==='roll')this.spin(9*(Math.cos(this.th)>0?1:-1));
     else if(n==='groom'){this.set('sit');this.groomT=3}
-    else if(n==='sleep'){this.set('sleep');this.idle=30;this.sleepAt=[m.x,m.y]}
+    else if(n==='dance'){if(!this.ground()&&this.mode!=='sleep')return;this.set('sit');this.groomT=0;this.sw=null;this.dance=5}
+    else if(n==='say')this.say=1.5;
+    else if(n==='sleep'){this.dance=0;this.set('sleep');this.idle=30;this.sleepAt=[m.x,m.y]}
     else if(n==='dizzy'){if(this.mode!=='fall')this.set('dizzy')}
     else this.set(n);
   }
@@ -69,6 +71,7 @@ class Quad{
 
     switch(this.mode){
       case 'sit':
+        if(this.dance>0){this.idle=0;this.v=0;turnTo(Math.PI/2+Math.sin(this.t*2.6)*1.15,9);break}
         if(dist>46){this.set('follow');this.groomT=0;break}
         this.v*=Math.exp(-dt*14);
         // settle to a three-quarter view so the face stays visible
@@ -162,6 +165,12 @@ class Quad{
       if(dist<14&&this.mode!=='hang'){ly=0;lp=.15}
       Q.hyaw+=ly;Q.hpitch+=lp;Q.hroll+=clamp(ly,-1,1)*.1;
     }
+    if(this.dance>0){this.dance-=dt;if(this.mode!=='sit')this.dance=0;
+      else{const a=this.t*8.5,h=Math.abs(Math.sin(a));Q.chZ+=h*3.4;Q.hipZ+=(1-h)*2.4;Q.hZ+=h*1.2;Q.hroll+=Math.sin(a)*.34;Q.hyaw*=.3;Q.bend+=Math.sin(a)*.26;Q.tailY+=Math.sin(a)*.12;Q.happy=1;if(Math.sin(a*.25)>0)Q.open=0;w[0]=w[1]=1;const i=Math.sin(a)>0?0:1;f[i][2]+=h*7;f[i][0]+=h*2;if(this.K.two)this.flap=h*.9;
+        if(Math.random()<dt*2.6){const n=this.headPos||[this.x,this.y,20];this.fx.push(fxAt('note',n[0]+(Math.random()-.5)*26,n[1],n[2]+5,1.3,{vz:13,r:Math.random()*6,c:['#d8402f','#2f86d6','#3f9f6a','#c98a12'][Math.random()*4|0]}))}}
+      if(this.dance<=0&&this.K.two)this.flap=0}
+    // call out: head up, and the word in a bubble
+    if(this.say>0){if(this.say===1.5){const n=this.headPos||[this.x,this.y,20];this.fx.push(fxAt('say',n[0],n[1],n[2]+13,1.5,{w:sayOf(this)}))}this.say-=dt;Q.hpitch+=Math.min(1,this.say*3)*(this.K.howl?.75:.42);Q.hyaw*=.4}
     if(this.doze){Q.open=0;Q.hpitch-=.12}
     // head down to eat, or up to call
     if(this.nod){Q.hpitch-=this.nod*.55;Q.hyaw*=.3;if(this.nod>0){Q.hZ-=this.nod*6;Q.hF+=this.nod*3}}
@@ -366,7 +375,7 @@ class Quad{
   drawFx(g){drawFx(g,this.fx);if((this.mode==='dizzy'||this.mode==='fall')&&this.headPos)stars(g,px(this.headPos),py(this.headPos)-13,this.t)}
 }
 
-const quadActs=o=>[['swat',...o.swat],['leap',...o.leap],['roll','Roll','กลิ้ง'],['groom',...o.groom],['stretch','Stretch','บิดตัว'],['dizzy','Get dizzy','มึน'],['sleep','Nap','นอน']];
+const quadActs=o=>[['swat',...o.swat],['leap',...o.leap],['roll','Roll','กลิ้ง'],['groom',...o.groom],['dance','Dance','เต้น'],['say','Call out','ส่งเสียง'],['stretch','Stretch','บิดตัว'],['dizzy','Get dizzy','มึน'],['sleep','Nap','นอน']];
 const tweak=(names,f)=>Object.fromEntries(Object.entries(POSES).map(([k,v])=>[k,names==='*'||names.includes(k)?{...v,...f(v,k)}:v]));
 
 const CAT={

@@ -1,14 +1,14 @@
 # Cursor Pets · ตัวตามเมาส์
 
-Eighty-nine followers for your mouse: 15 cats, 29 dogs, 37 other animals (tiger, elephant, hedgehog, penguin and more), a snake, a dragon, a koi, a butterfly, a little ghost, a paper plane and two flying swords that follow your mouse. In English and Thai.
+152 followers for your mouse in twelve groups: cats, dogs, small animals, farm, forest, safari, birds, water and ice, scales and wings, fantasy, vehicles (a steam train that lays its own rails, a tuk-tuk, a flying saucer) and odd things (a runaway toilet roll, a wobbling pudding, a robot vacuum with a kitten on top). In English and Thai.
 
-Every cat, dog and other animal also has a home on the web page: a cat condo, a dog bed, a running wheel, a pond, a hot spring, a bird stand, a tree house, sunny rocks, an ice floe, a hay bed or a carrot patch. Add it, and the pet lives and plays there on its own until you call it back. You can dress them too: hats, glasses, scarves, shirts, a cape or wings. Each pet remembers its own clothes.
+Every cat, dog and other animal also has a home on the web page: a cat condo, a dog bed, a running wheel, a pond, a hot spring, a bird stand, a tree house, sunny rocks, an ice floe, a hay bed or a carrot patch. Add it, and the pet lives and plays there on its own until you call it back. You can dress them too: hats, glasses, scarves, shirts, a cape or wings. Each pet remembers its own clothes. Throw a ball, give a snack, make them dance or call out, and bring up to two friends along.
 
 **Live:** https://thiraphat-ps-dev.github.io/cursor-pets/
 
-แมว หมา งู มังกร ปลาคาร์ป ผีเสื้อ ผีน้อย เครื่องบินกระดาษ กระบี่ และดาบ ที่ตามเมาส์ของคุณ แต่ละตัวขยับไม่เหมือนกัน
+มีให้เลือก 152 ตัว ทั้งแมว หมา สัตว์ป่า นก มังกร รถไฟ ตุ๊กตุ๊ก ไปจนถึงทิชชู่ที่กลิ้งหนี แต่ละตัวขยับไม่เหมือนกัน
 
-![The followers: cat, dog, snake, dragon, koi, butterfly, ghost, paper plane, jian and dao](og.png)
+![Some of the followers: cat, dog, snake, dragon, koi, butterfly, ghost, paper plane, jian and dao](og.png)
 
 Everything is drawn in code on a small canvas. No libraries, no pictures, no network requests.
 

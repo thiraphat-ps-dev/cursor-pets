@@ -78,7 +78,7 @@ class Butterfly extends Flyer{
     g.lineJoin=g.lineCap='round';
     for(const[st,lw]of[['rgba(255,252,244,.85)',3.6],[LINE,1.7]]){g.strokeStyle=st;g.lineWidth=lw;for(const s of sides){g.stroke(s.low);g.stroke(s.up)}g.stroke(body)}
     const paint=s=>{const w=W(s.sg);for(const[p,big]of[[s.low,0],[s.up,1]]){g.strokeStyle=LINE;g.lineWidth=.8;g.stroke(p);const a=w([0,1]),b=w(big?[9,13]:[-7,10.500]),q=g.createLinearGradient(px(a),py(a),px(b)+.01,py(b)+.01);
-        if(s.top){q.addColorStop(0,'#9be0ff');q.addColorStop(.55,'#3d9be6');q.addColorStop(.8,'#2466b8');q.addColorStop(.84,'#1c2744');q.addColorStop(1,'#1c2744')}else{q.addColorStop(0,'#d9b48a');q.addColorStop(.75,'#a97c56');q.addColorStop(1,'#6f4c36')}
+        if(s.top){const T=this.tone||['#9be0ff','#3d9be6','#2466b8','#1c2744'];q.addColorStop(0,T[0]);q.addColorStop(.55,T[1]);q.addColorStop(.8,T[2]);q.addColorStop(.84,T[3]);q.addColorStop(1,T[3])}else{q.addColorStop(0,'#d9b48a');q.addColorStop(.75,'#a97c56');q.addColorStop(1,'#6f4c36')}
         g.fillStyle=q;g.fill(p)}
       const dot=(v,r,c)=>{const o=w(v);g.fillStyle=c;g.beginPath();g.ellipse(px(o),py(o),r*Math.max(.35,Math.hypot(R[0]*co,(R[1]*S)*co-si*C)),r,Math.atan2(py(F),F[0])+Math.PI/2,0,TAU);g.fill()};
       if(s.top){dot([10,12.300],.8,'#fff');dot([7.500,13.200],.6,'#fff');dot([-8.500,9.300],.8,'#f8cf62')}else{dot([6,9],1.700,'#4a3024');dot([6,9],.9,'#f8cf62');dot([-5,8],1.900,'#4a3024');dot([-5,8],1,'#f8cf62')}

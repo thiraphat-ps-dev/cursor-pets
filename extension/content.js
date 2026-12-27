@@ -3,6 +3,7 @@
 (()=>{
   if(!(document.documentElement instanceof HTMLElement))return;
   const DEFAULTS={on:true,pet:'cat',scale:1.5,leap:true,drag:true,wheel:true,shake:true,bait:true,off:[]};
+  CursorPets.lang=(navigator.language||'').startsWith('th')?'th':'en';
   let host=null,pilot=null,conf={...DEFAULTS};
   const allowed=()=>conf.on&&!conf.off.includes(location.hostname);
   const build=()=>{

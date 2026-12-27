@@ -12,4 +12,5 @@ const on={
   hide(){pilot.hide();pilot.stop()}
 };
 host.on((k,...a)=>on[k]&&on[k](...a));
-host.ready(Object.fromEntries(Object.entries(CursorPets.PETS).map(([id,p])=>[id,{en:p.en,th:p.th,kin:p.kin,acts:p.acts}])));
+CursorPets.lang=(navigator.language||'').startsWith('th')?'th':'en';
+host.ready(Object.fromEntries(Object.entries(CursorPets.PETS).map(([id,p])=>[id,{en:p.en,th:p.th,group:CursorPets.GROUPS[p.group],acts:p.acts}])));

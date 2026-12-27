@@ -107,7 +107,7 @@ function menu(){
     {label:t('Show','แสดง'),type:'checkbox',checked:conf.on,accelerator:HOTKEY,registerAccelerator:false,click:i=>save({on:i.checked})},
     ...(mac&&!hooked?[{label:t('Allow clicks and scrolling…','อนุญาตให้รู้จังหวะคลิกและเลื่อน…'),click:allow}]:[]),
     {type:'separator'},
-    {label:t('Follower','ตัวละคร'),submenu:[...[['cat','Cats','แมว'],['dog','Dogs','หมา'],['wild','Wild','สัตว์ป่า'],['farm','Farm','ในฟาร์ม'],['small','Small','ตัวเล็ก'],['bird','Birds','นก']].map(([k,en,th])=>({label:t(en,th),submenu:who(p=>p.kin===k)})),{type:'separator'},...who(p=>!p.kin)]},
+    {label:t('Follower','ตัวละคร'),submenu:[...new Map(Object.values(pets).map(p=>[p.group[0],p.group])).values()].map(([en,th])=>({label:t(en,th),submenu:who(p=>p.group[0]===en)}))},
     {label:t('Size','ขนาด'),submenu:[[1,'S'],[1.5,'M'],[2,'L'],[3,'XL']].map(([v,l])=>({label:l,type:'radio',checked:conf.scale===v,click:()=>save({scale:v})}))},
     {label:t('Moves','ท่าทาง'),submenu:(pets[conf.pet]?.acts||[]).map(([n,e,h])=>act(t(e,h),n))},
     {type:'separator'},

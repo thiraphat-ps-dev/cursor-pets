@@ -3,9 +3,8 @@ const DEFAULTS={on:true,pet:'cat',scale:1.5,leap:true,drag:true,wheel:true,shake
 const $=i=>document.getElementById(i),T=(k,...a)=>chrome.i18n.getMessage(k,a);
 document.documentElement.lang=chrome.i18n.getUILanguage();
 document.querySelectorAll('[data-t]').forEach(e=>e.textContent=T(e.dataset.t));
-const TH=chrome.i18n.getUILanguage().startsWith('th'),{PETS}=CursorPets;
-const FAM={cat:['Cats','แมว'],dog:['Dogs','หมา'],wild:['Wild','สัตว์ป่า'],farm:['Farm','ในฟาร์ม'],small:['Small','ตัวเล็ก'],bird:['Birds','นก'],other:['Others','อื่นๆ']},box={};
-for(const id in PETS){const k=PETS[id].kin||'other';if(!box[k]){box[k]=document.createElement('optgroup');box[k].label=FAM[k][TH?1:0];$('pet').append(box[k])}box[k].append(new Option(PETS[id][TH?'th':'en'],id))}
+const TH=chrome.i18n.getUILanguage().startsWith('th'),{PETS,GROUPS}=CursorPets;
+for(const k in GROUPS){const box=document.createElement('optgroup');box.label=GROUPS[k][TH?1:0];for(const id in PETS)if(PETS[id].group===k)box.append(new Option(PETS[id][TH?'th':'en'],id));$('pet').append(box)}
 $('on').setAttribute('aria-label',T('name'));
 (async()=>{
   const conf=await chrome.storage.local.get(DEFAULTS),save=o=>{Object.assign(conf,o);chrome.storage.local.set(o)};
