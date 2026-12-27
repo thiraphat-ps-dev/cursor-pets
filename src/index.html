@@ -141,7 +141,7 @@ const pilot=createPilot($('stage'),{size:()=>({w:innerWidth,h:innerHeight}),scal
 
 /* the home: at most one, for the kind of pet on the page */
 const home=createHome($('hback'),$('hfront'),pilot);let hold=null;
-const spotOn=()=>{let p=[.78,.45];try{p=JSON.parse(keep.get('home'))||p}catch{}return[clampTo(p[0]*innerWidth,80,innerWidth-80),clampTo(p[1]*innerHeight,150,innerHeight-60)]},clampTo=(v,a,b)=>Math.max(a,Math.min(b,v));
+const spotOn=()=>{let p=[.78,.45];try{p=JSON.parse(keep.get('home'))||p}catch{}return[clampTo(p[0]*innerWidth,80,innerWidth-80),clampTo(p[1]*innerHeight,150,document.querySelector('.ui').getBoundingClientRect().top-26*pilot.scale)]},clampTo=(v,a,b)=>Math.max(a,Math.min(b,v));
 const saveHome=()=>keep.set('home',JSON.stringify([home.x/innerWidth,home.y/innerHeight]));
 pilot.opts.dropped=(x,y)=>{if(!home.kind)return false;if(home.hit(x,y+20)||home.hit(x,y+60)){home.stay(x,y+30);words();return true}if(home.live){home.call();words()}return false};
 $('put').onclick=()=>{if(home.kind)home.remove();else{home.show(PETS[pilot.pet].kin,...spotOn());home.stay()}words()};
