@@ -129,7 +129,7 @@ body.sheet>:not(canvas){display:none}
 'use strict';
 const {GROUPS,createPlay,WEAR,Homes,createHome,PETS,createPilot,portrait,pointerCss,TAU,S}=CursorPets,$=i=>document.getElementById(i);
 const TEXT={
-  en:{get:'Download',close:'Close',app:'The pets walk over your whole desktop, on top of every window. This is a first test version: it is free, and not signed with a paid certificate, so your computer warns you the first time.',
+  en:{get:'Download',close:'Close',app:'The pets walk over your whole desktop, on top of every window. This is a test version: it is free, and not signed with a paid certificate, so your computer warns you the first time.',
     steps:'First-time steps',macT:'Mac app',mac:['Drag Cursor Pets to Applications and open it. Close the warning.','Go to System Settings → Privacy & Security, scroll down and choose Open Anyway.','To let pets react to clicks and scrolling, choose Allow clicks and turn on Cursor Pets under Accessibility. Following works without it.'],
     winT:'Windows app',win:['If a blue warning appears, choose More info → Run anyway.','If Windows blocks it with no way past, Smart App Control is on. Leave it on, and use the extension instead.'],
     extT:'Chrome or Edge extension',ext:['Unzip the file and keep the folder somewhere it can stay.','Open chrome://extensions (edge://extensions in Edge) and turn on Developer mode.','Choose Load unpacked and pick the cursor-pets-extension folder.','Reload the pages you already had open. Choose a pet from the extension’s icon.'],
@@ -225,7 +225,7 @@ function kin(T){
   requestAnimationFrame(()=>{for(const b of document.querySelectorAll('#pets [aria-pressed=true],#kin [aria-pressed=true]')){const r=b.parentNode,p=r.getBoundingClientRect(),q=b.getBoundingClientRect();if(q.left<p.left||q.right>p.right)r.scrollLeft+=q.left-p.left-(p.width-q.width)/2;if(q.top<p.top||q.bottom>p.bottom)r.scrollTop+=q.top-p.top-2}})
 }
 const bait=()=>{document.documentElement.classList.toggle('bait',$('bait').checked);document.documentElement.style.setProperty('--bait',pointerCss(pilot.pet))};
-const APP='https://github.com/thiraphat-ps-dev/cursor-pets/releases/download/app-v0.1.1/Cursor-Pets-',FILES={arm64:'mac-arm64.dmg',x64:'mac-x64.dmg',win:'windows-setup.exe',ext:'cursor-pets-extension.zip'};
+const APP='https://github.com/thiraphat-ps-dev/cursor-pets/releases/download/app-v0.1.2/Cursor-Pets-',FILES={arm64:'mac-arm64.dmg',x64:'mac-x64.dmg',win:'windows-setup.exe',ext:'cursor-pets-extension.zip'};
 const os=/Android|iPhone|iPad/.test(navigator.userAgent)||navigator.maxTouchPoints>1&&/Mac/.test(navigator.platform)?'':/Mac/.test(navigator.platform)?'mac':/Win/.test(navigator.platform)?'win':'';
 function appWords(T){
   const list=(id,l)=>$(id).replaceChildren(...l.map(x=>{const e=document.createElement('li');e.textContent=x;return e}));list('mac',T.mac);list('win',T.win);list('ext',T.ext);$('close').setAttribute('aria-label',T.close);
