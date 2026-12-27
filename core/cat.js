@@ -162,6 +162,9 @@ class Quad{
       if(dist<14&&this.mode!=='hang'){ly=0;lp=.15}
       Q.hyaw+=ly;Q.hpitch+=lp;Q.hroll+=clamp(ly,-1,1)*.1;
     }
+    if(this.doze){Q.open=0;Q.hpitch-=.12}
+    // head down to eat, or up to call
+    if(this.nod){Q.hpitch-=this.nod*.55;Q.hyaw*=.3;if(this.nod>0){Q.hZ-=this.nod*6;Q.hF+=this.nod*3}}
     // stroking the cat while it sits or sleeps
     const over=dist<17&&m.speed>12&&m.speed<900&&(this.mode==='sit'||this.mode==='sleep');
     this.pet=clamp(this.pet+(over?dt*2:-dt*.9),0,1.4);
@@ -293,7 +296,7 @@ class Quad{
       groups.push({k:key(hd)*(['sleep'].includes(this.mode)?0:1)+(this.mode==='sleep'?20:0),p:fit(p),raw:p,hs,kind:'head',neck,ears,line:ears.map(e=>fit(e.e)),n1,hd});
       // horns, shells, trunks and wings, in the same space as the body or the (scaled) head
       const K=this.K,b=groups[0],hk=groups[groups.length-1].k,x={H:(a,c2,u)=>H(a*hs,c2*hs,u*hs),hd,hk,F,R,alt,t:this.t,...b,k:0,lift:['leap','hang','dizzy'].includes(this.mode)?1:0};
-      if(K.wing)for(const sg of[-1,1]){const go=this.mode==='sleep'?0:['leap','hang','fall','dizzy'].includes(this.mode)?1:smooth((this.v-110)/60),fl=go*(.75+Math.sin(this.t*30)*.6),w=new Path2D(),s0=add(add(mix(hip,chest,.82),b.side,sg*(b.B[1]-1.6)),b.up,1.6),s1=add(add(add(mix(hip,chest,.05-go*.1),b.side,sg*(b.B[1]-.6+fl*8)),b.up,-2.6+fl*10),[0,0,1],0);cone(w,s0,3.6,s1,2);groups.push({k:(b.side[1]*C+b.side[2]*S)*sg*12+1,p:w,c:K.wing,kind:'part'})}
+      if(K.wing)for(const sg of[-1,1]){const go=this.flap?1:this.mode==='sleep'?0:['leap','hang','fall','dizzy'].includes(this.mode)?1:smooth((this.v-110)/60),fl=go*(.75+Math.sin(this.t*30)*.6),w=new Path2D(),s0=add(add(mix(hip,chest,.82),b.side,sg*(b.B[1]-1.6)),b.up,1.6),s1=add(add(add(mix(hip,chest,.05-go*.1),b.side,sg*(b.B[1]-.6+fl*8)),b.up,-2.6+fl*10),[0,0,1],0);cone(w,s0,3.6,s1,2);groups.push({k:(b.side[1]*C+b.side[2]*S)*sg*12+1,p:w,c:K.wing,kind:'part'})}
       if(K.parts)for(const o of K.parts.call(K,x))groups.push({...o,kind:'part'})}
     // raised paws: behind the head while hanging, in front of the mouth while washing
     const hk=groups.find(o=>o.kind==='head').k,facing=F[1]*C+F[2]*S>0;

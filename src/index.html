@@ -108,7 +108,7 @@ const TEXT={
     extT:'Chrome or Edge extension',ext:['Unzip the file and keep the folder somewhere it can stay.','Open chrome://extensions (edge://extensions in Edge) and turn on Developer mode.','Choose Load unpacked and pick the cursor-pets-extension folder.','Reload the pages you already had open. Choose a pet from the extension’s icon.'],
     safe:'The app uses the mouse only, ignores key presses, and sends nothing anywhere. To change pets or quit, click the cat icon in the menu bar or system tray.',all:'All versions',
     files:{arm64:['Mac, Apple silicon','M1 or later, macOS 13+'],x64:['Mac, Intel','macOS 13+'],win:['Windows','64-bit'],ext:['Chrome or Edge','Extension, web pages only']},
-    title:'Pick who follows your mouse',size:'Size',dark:'Dark page',bait:'Themed pointer',other:'ไทย',kinds:'Kind',put:n=>'Add a '+n,away:n=>'Put the '+n+' away',send:n=>'Go to the '+n,call:'Come with me',homeHow:'It lives here now and plays on its own. Drag the pet out, or press Come with me, to take it along. Drag the furniture to move it.',fam:{cat:'Cats',dog:'Dogs',wild:'Wild',farm:'Farm',small:'Small',bird:'Birds'},pets:'Who follows the mouse',
+    title:'Pick who follows your mouse',size:'Size',dark:'Dark page',bait:'Themed pointer',other:'ไทย',kinds:'Kind',put:n=>/s$/.test(n)?'Add '+n:(/^[aeiou]/.test(n)?'Add an ':'Add a ')+n,away:n=>'Put the '+n+' away',send:n=>'Go to the '+n,call:'Come with me',homeHow:'It lives here now and plays on its own. Drag the pet out, or press Come with me, to take it along. Drag the furniture to move it.',fam:{cat:'Cats',dog:'Dogs',wild:'Wild',farm:'Farm',small:'Small',bird:'Birds'},pets:'Who follows the mouse',
     quad:'Move and it runs after you. Click nearby for a paw, or far away for a leap. Scroll to roll it, drag to lift it, shake to make it dizzy. Leave it alone and it falls asleep.',
     snake:'It slithers after you along the exact path its head took. Click to make it strike, scroll and it bites its tail and rolls away. Drag to dangle it, then let go.',
     dragon:'It circles your pointer in the air. Click and it breathes fire, scroll for a loop, drag to fly it by the nose. Leave it alone and it curls up to sleep.',
@@ -141,14 +141,15 @@ const pilot=createPilot($('stage'),{size:()=>({w:innerWidth,h:innerHeight}),scal
 
 /* the home: at most one, for the kind of pet on the page */
 const home=createHome($('hback'),$('hfront'),pilot);let hold=null;
-const spotOn=()=>{let p=[.78,.45];try{p=JSON.parse(keep.get('home'))||p}catch{}return[clampTo(p[0]*innerWidth,80,innerWidth-80),clampTo(p[1]*innerHeight,150,document.querySelector('.ui').getBoundingClientRect().top-26*pilot.scale)]},clampTo=(v,a,b)=>Math.max(a,Math.min(b,v));
+const homeOf=id=>PETS[id].home||PETS[id].kin;
+const spotOn=()=>{let p=[.78,.45];try{p=JSON.parse(keep.get('home'))||p}catch{}return[clampTo(p[0]*innerWidth,54*pilot.scale,innerWidth-54*pilot.scale),clampTo(p[1]*innerHeight,150,document.querySelector('.ui').getBoundingClientRect().top-26*pilot.scale)]},clampTo=(v,a,b)=>Math.max(a,Math.min(b,v));
 const saveHome=()=>keep.set('home',JSON.stringify([home.x/innerWidth,home.y/innerHeight]));
 pilot.opts.dropped=(x,y)=>{if(!home.kind)return false;if(home.hit(x,y+20)||home.hit(x,y+60)){home.stay(x,y+30);words();return true}if(home.live){home.call();words()}return false};
-$('put').onclick=()=>{if(home.kind)home.remove();else{home.show(PETS[pilot.pet].kin,...spotOn());home.stay()}words()};
+$('put').onclick=()=>{if(home.kind)home.remove();else{home.show(homeOf(pilot.pet),...spotOn());home.stay()}words()};
 $('send').onclick=()=>{home.live?home.call():home.stay();words()};
 const kinOf=id=>PETS[id].kin||id,family=id=>Object.keys(PETS).filter(k=>kinOf(k)===kinOf(id)),lead={};
 for(const id in PETS){if(family(id)[0]!==id)continue;const b=document.createElement('button'),c=document.createElement('canvas'),s=document.createElement('span');c.width=c.height=58*Math.min(3,Math.ceil(devicePixelRatio||1));b.dataset.pet=id;b.append(c,s);b.onclick=()=>pick(lead[id]||id);$('pets').append(b);portrait(c,id,{fit:1.05})}
-function pick(id){const was=home.kind,in_=home.live;if(id!==pilot.pet&&was)home.remove();pilot.setPet(id);if(was&&!home.kind&&home.has(PETS[id].kin)){home.show(PETS[id].kin,...spotOn());if(in_)home.stay()}keep.set('pet',id);history.replaceState(null,'','#'+id);bait();words()}
+function pick(id){const was=home.kind,in_=home.live;if(id!==pilot.pet&&was)home.remove();pilot.setPet(id);if(was&&!home.kind&&home.has(homeOf(id))){home.show(homeOf(id),...spotOn());if(in_)home.stay()}keep.set('pet',id);history.replaceState(null,'','#'+id);bait();words()}
 // a second row for pets that come in several kinds, such as dogs
 function kin(T){
   const id=pilot.pet,l=family(id);lead[l[0]]=id;$('kin').setAttribute('aria-label',T.kinds);
@@ -167,7 +168,7 @@ function words(){
   const T=TEXT[lang],id=pilot.pet;document.documentElement.lang=lang;document.title='Cursor Pets · '+T.title;$('lang').textContent=T.other;$('lang').lang=lang==='th'?'en':'th';$('pets').setAttribute('aria-label',T.pets);
   document.querySelectorAll('[data-t]').forEach(e=>e.textContent=T[e.dataset.t]);$('how').textContent=home.live?T.homeHow:T[HOW[id]||HOW[PETS[id].kin]||id];kin(T);appWords(T);
   document.querySelectorAll('[data-pet]').forEach(b=>{b.lastChild.textContent=PETS[b.dataset.pet].kin?(PETS[id].kin===PETS[b.dataset.pet].kin?PETS[id][lang].replace(/ \(.*/,''):T.fam[PETS[b.dataset.pet].kin]):PETS[b.dataset.pet][lang].replace(/ \(.*/,'');b.setAttribute('aria-pressed',b.dataset.pet===family(id)[0])});
-  {const H=Homes[PETS[id].kin];$('home').hidden=!H;if(H){const n=lang==='th'?H.th:H.en;$('put').textContent=home.kind?T.away(n):T.put(n);$('send').hidden=!home.kind;$('send').textContent=home.live?T.call:T.send(n)}}
+  {const H=Homes[homeOf(id)];$('home').hidden=!H;if(H){const n=lang==='th'?H.th:H.en;$('put').textContent=home.kind?T.away(n):T.put(n);$('send').hidden=!home.kind;$('send').textContent=home.live?T.call:T.send(n)}}
   $('acts').replaceChildren(...PETS[id].acts.map(([n,en,th])=>{const b=document.createElement('button');b.textContent=lang==='th'?th:en;b.dataset.act=n;b.onclick=()=>pilot.act(n);return b}));
 }
 if(keep.get('bait')==='0')$('bait').checked=false;

@@ -2,6 +2,8 @@
 
 Eighty-nine followers for your mouse: 15 cats, 29 dogs, 37 other animals (tiger, elephant, hedgehog, penguin and more), a snake, a dragon, a koi, a butterfly, a little ghost, a paper plane and two flying swords that follow your mouse. In English and Thai.
 
+Every cat, dog and other animal also has a home on the web page: a cat condo, a dog bed, a running wheel, a pond, a hot spring, a bird stand, a tree house, sunny rocks, an ice floe, a hay bed or a carrot patch. Add it, and the pet lives and plays there on its own until you call it back.
+
 **Live:** https://thiraphat-ps-dev.github.io/cursor-pets/
 
 แมว หมา งู มังกร ปลาคาร์ป ผีเสื้อ ผีน้อย เครื่องบินกระดาษ กระบี่ และดาบ ที่ตามเมาส์ของคุณ แต่ละตัวขยับไม่เหมือนกัน

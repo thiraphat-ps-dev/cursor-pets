@@ -52,7 +52,7 @@ function createPilot(canvas,{size,scale=2,hidden=false,pet='cat',saver=false}){
      60 a second for tricks and fast runs, 30 otherwise, 20 once the hand has rested for twenty seconds, 12 for a pet that
      sleeps. Nothing runs while hidden. */
   const BUSY=/leap|roll|dizzy|hang|slash|glide|crouch|fall|drop|stretch/;
-  const pause=()=>guide&&cat.mode==='sleep'&&cat.mt>1.5?72:!saver||BUSY.test(cat.mode)||pace>260&&still<2?0:cat.mode==='sleep'||cat.mode==='land'&&!cat.v?72:still>20?46:28;
+  const pause=()=>guide&&(cat.mode==='sleep'&&cat.mt>1.5||cat.doze)?72:!saver||BUSY.test(cat.mode)||pace>260&&still<2?0:cat.mode==='sleep'||cat.mode==='land'&&!cat.v?72:still>20?46:28;
   const frame=now=>{
     raf=0;if(!on||!shown)return;
     // on fast screens drawing at every second refresh is enough
@@ -62,7 +62,7 @@ function createPilot(canvas,{size,scale=2,hidden=false,pet='cat',saver=false}){
     if(saver||guide||!(cat.calm&&still&&(skip=(skip+1)%3))){const x=cat.x,y=cat.y;tick(dt);pace=lerp(pace,Math.hypot(cat.x-x,(cat.y-y)*S)*scale/dt,.3);paint()}else prev-=dt*1000;
     const gap=pause();if(gap)timer=setTimeout(()=>{timer=0;if(on&&shown)raf=requestAnimationFrame(frame)},gap);else raf=requestAnimationFrame(frame);
   };
-  return{get cat(){return cat},get scale(){return scale},guide(f){guide=f;wake(1)},get pet(){return id},m,opts,tick,paint,release,enter,
+  return{get cat(){return cat},get scale(){return scale},canvas,guide(f){guide=f;wake(1)},get pet(){return id},m,opts,tick,paint,release,enter,
     move(x,y){if(x!==m.sx||y!==m.sy)wake();move(x,y)},press(x,y){wake(1);press(x,y)},wheel(d){wake(1);wheel(d)},
     act(n){if(shown){wake(1);cat.act(n,m)}},
     setScale(n){base=n;n*=PETS[id].size||1;const k=scale/n;scale=n;cat.shift(cat.x*(k-1),cat.y*(k-1));wake()},
