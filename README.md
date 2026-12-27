@@ -6,6 +6,10 @@ Every cat, dog and other animal also has a home on the web page: a cat condo, a 
 
 **Live:** https://thiraphat-ps-dev.github.io/cursor-pets/
 
+[![Cursor Pets in 29 seconds: a cat, a steam train, a toilet roll and others chasing the mouse](media/cursor-pets.webp)](https://thiraphat-ps-dev.github.io/cursor-pets/media/cursor-pets.mp4)
+
+Click the picture for the full clip with music.
+
 มีให้เลือก 152 ตัว ทั้งแมว หมา สัตว์ป่า นก มังกร รถไฟ ตุ๊กตุ๊ก ไปจนถึงทิชชู่ที่กลิ้งหนี แต่ละตัวขยับไม่เหมือนกัน
 
 ![Some of the followers: cat, dog, snake, dragon, koi, butterfly, ghost, paper plane, jian and dao](og.png)
