@@ -93,9 +93,10 @@ function selfTest(){
   let thrown=false;const log=[],js=c=>win.webContents.executeJavaScript(c),t0=Date.now();let native=false;try{native=!!require('uiohook-napi').uIOhook}catch(e){native=e.message}
   const timer=setInterval(async()=>{
     const p=screen.getCursorScreenPoint(),o=await js('({pet:pilot.pet,mode:pilot.cat.mode,shown:pilot.isShown(),x:Math.round(pilot.m.sx),y:Math.round(pilot.m.sy),px:Math.round(pilot.cat.x*3),py:Math.round(pilot.cat.y*3*CursorPets.S),pals:pals.filter(p=>p.pilot.isShown()).length,hat:pals[0]&&pals[0].pilot.wear&&pals[0].pilot.wear.hat,ball:play.on})').catch(e=>({error:e.message}));
-    if(!thrown&&Date.now()-t0>7000){thrown=true;send('play','ball')}
+    // after the test has scrolled: a pet at play does not roll
+    if(!thrown&&Date.now()-t0>10000){thrown=true;send('play','ball')}
     log.push({t:Date.now()-t0,cursor:p,visible:win.isVisible(),...o});
-    if(Date.now()-t0<9000)return;
+    if(Date.now()-t0<12000)return;
     clearInterval(timer);fs.mkdirSync(TEST,{recursive:true});fs.writeFileSync(path.join(TEST,'overlay.png'),(await win.webContents.capturePage()).toPNG());
     fs.writeFileSync(path.join(TEST,'result.json'),JSON.stringify({version:app.getVersion(),platform:process.platform,arch:process.arch,electron:process.versions.electron,native,hooked,display:display.bounds,tray:!!tray,log},null,1));app.quit();
   },300);
