@@ -26,7 +26,7 @@ header p{margin:0;color:var(--soft)}
 #top{position:fixed;right:20px;top:20px;z-index:1;display:flex;gap:8px}
 .ui{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);width:max-content;max-width:calc(100vw - 20px);background:var(--card);border-radius:20px;padding:12px 14px;z-index:1;display:grid;gap:10px;justify-items:center}
 #pets{display:flex;gap:4px;max-width:100%;overflow-x:auto;scrollbar-width:thin;touch-action:pan-x}
-#pets button{flex:none;width:86px;padding:6px 4px 5px;background:none;border-radius:14px;font-size:14px;line-height:1.3;display:grid;justify-items:center;gap:2px;color:var(--soft)}
+#pets button{flex:none;width:80px;padding:6px 4px 5px;background:none;border-radius:14px;font-size:14px;line-height:1.3;display:grid;justify-items:center;gap:2px;color:var(--soft)}
 #kin{display:flex;flex-wrap:wrap;justify-content:center;gap:3px;max-width:820px;max-height:104px;overflow-y:auto;scrollbar-width:thin;touch-action:pan-y}
 #kin:empty{display:none}
 #kin button{flex:none;padding:2px;background:none;border-radius:12px}
@@ -102,7 +102,7 @@ const TEXT={
     extT:'Chrome or Edge extension',ext:['Unzip the file and keep the folder somewhere it can stay.','Open chrome://extensions (edge://extensions in Edge) and turn on Developer mode.','Choose Load unpacked and pick the cursor-pets-extension folder.','Reload the pages you already had open. Choose a pet from the extension’s icon.'],
     safe:'The app uses the mouse only, ignores key presses, and sends nothing anywhere. To change pets or quit, click the cat icon in the menu bar or system tray.',all:'All versions',
     files:{arm64:['Mac, Apple silicon','M1 or later, macOS 13+'],x64:['Mac, Intel','macOS 13+'],win:['Windows','64-bit'],ext:['Chrome or Edge','Extension, web pages only']},
-    title:'Pick who follows your mouse',size:'Size',dark:'Dark page',bait:'Themed pointer',other:'ไทย',kinds:'Breed',dogs:'Dog',pets:'Who follows the mouse',
+    title:'Pick who follows your mouse',size:'Size',dark:'Dark page',bait:'Themed pointer',other:'ไทย',kinds:'Kind',fam:{cat:'Cats',dog:'Dogs',wild:'Wild',farm:'Farm',small:'Small',bird:'Birds'},pets:'Who follows the mouse',
     quad:'Move and it runs after you. Click nearby for a paw, or far away for a leap. Scroll to roll it, drag to lift it, shake to make it dizzy. Leave it alone and it falls asleep.',
     snake:'It slithers after you along the exact path its head took. Click to make it strike, scroll and it bites its tail and rolls away. Drag to dangle it, then let go.',
     dragon:'It circles your pointer in the air. Click and it breathes fire, scroll for a loop, drag to fly it by the nose. Leave it alone and it curls up to sleep.',
@@ -117,7 +117,7 @@ const TEXT={
     extT:'Extension ใน Chrome หรือ Edge',ext:['แตกไฟล์ zip แล้วเก็บโฟลเดอร์ไว้ในที่ที่จะไม่ลบ','เปิด chrome://extensions (ใน Edge คือ edge://extensions) แล้วเปิด Developer mode','กด Load unpacked แล้วเลือกโฟลเดอร์ cursor-pets-extension','โหลดหน้าเว็บที่เปิดค้างไว้ใหม่ แล้วเลือกตัวละครจากไอคอนของ Extension'],
     safe:'แอปใช้แค่เมาส์ ไม่สนใจคีย์บอร์ด และไม่ส่งข้อมูลไปไหน เปลี่ยนตัวหรือปิดแอปได้ที่ไอคอนแมวบนแถบเมนูหรือมุมขวาล่าง',all:'ดูทุกรุ่น',
     files:{arm64:['Mac ชิป Apple','M1 ขึ้นไป, macOS 13+'],x64:['Mac ชิป Intel','macOS 13+'],win:['Windows','64-bit'],ext:['Chrome หรือ Edge','Extension ใช้บนหน้าเว็บ']},
-    title:'เลือกว่าให้อะไรตามเมาส์',size:'ขนาด',dark:'พื้นมืด',bait:'เมาส์ประจำตัว',other:'English',kinds:'พันธุ์',dogs:'หมา',pets:'ตัวที่ตามเมาส์',
+    title:'เลือกว่าให้อะไรตามเมาส์',size:'ขนาด',dark:'พื้นมืด',bait:'เมาส์ประจำตัว',other:'English',kinds:'ชนิด',fam:{cat:'แมว',dog:'หมา',wild:'สัตว์ป่า',farm:'ในฟาร์ม',small:'ตัวเล็ก',bird:'นก'},pets:'ตัวที่ตามเมาส์',
     quad:'ขยับเมาส์แล้วมันจะวิ่งตาม คลิกใกล้ ๆ ให้ยื่นอุ้งเท้า คลิกไกลให้กระโดด เลื่อนล้อให้กลิ้ง ลากเพื่ออุ้ม เขย่าให้มึน ปล่อยไว้เฉย ๆ เดี๋ยวก็หลับ',
     snake:'เลื้อยตามรอยหัวตัวเองเป๊ะ คลิกให้ฉก เลื่อนล้อแล้วมันจะงับหางกลิ้งเป็นวง ลากเพื่อหิ้ว แล้วลองปล่อยดู',
     dragon:'บินวนรอบเมาส์ คลิกให้พ่นไฟ เลื่อนล้อให้ตีลังกา ลากเพื่อจูงบิน ปล่อยไว้เฉย ๆ จะขดตัวหลับ',
@@ -127,7 +127,7 @@ const TEXT={
     koi:'ว่ายไปทั่วหน้าเหมือนอยู่ในบ่อ คลิกให้ตอด เลื่อนล้อให้ตีลังกา ลากเพื่อตกปลา',
     blade:'บินเอาปลายนำ แล้วลอยรออยู่ข้างมือ คลิกให้ฟัน คลิกไกลให้แทง เลื่อนล้อให้ควง ลากเพื่อจับด้ามเหวี่ยงเอง ปล่อยไว้เฉย ๆ จะปักลงพื้น'}
 };
-const HOW={cat:'quad',dog:'quad',jian:'blade',dao:'blade'};
+const HOW={cat:'quad',dog:'quad',wild:'quad',farm:'quad',small:'quad',bird:'quad',jian:'blade',dao:'blade'};
 const keep={get(k){try{return localStorage.getItem('cursor-pets-'+k)}catch{return null}},set(k,v){try{localStorage.setItem('cursor-pets-'+k,v)}catch{}}};
 let lang=keep.get('lang')||(navigator.language.startsWith('th')?'th':'en');
 const first=location.hash.slice(1),stored=keep.get('pet');
@@ -153,7 +153,7 @@ function appWords(T){
 function words(){
   const T=TEXT[lang],id=pilot.pet;document.documentElement.lang=lang;document.title='Cursor Pets · '+T.title;$('lang').textContent=T.other;$('lang').lang=lang==='th'?'en':'th';$('pets').setAttribute('aria-label',T.pets);
   document.querySelectorAll('[data-t]').forEach(e=>e.textContent=T[e.dataset.t]);$('how').textContent=T[HOW[id]||HOW[PETS[id].kin]||id];kin(T);appWords(T);
-  document.querySelectorAll('[data-pet]').forEach(b=>{b.lastChild.textContent=PETS[b.dataset.pet].kin?(PETS[id].kin?PETS[id][lang]:T.dogs):PETS[b.dataset.pet][lang].replace(/ \(.*/,'');b.setAttribute('aria-pressed',b.dataset.pet===family(id)[0])});
+  document.querySelectorAll('[data-pet]').forEach(b=>{b.lastChild.textContent=PETS[b.dataset.pet].kin?(PETS[id].kin===PETS[b.dataset.pet].kin?PETS[id][lang].replace(/ \(.*/,''):T.fam[PETS[b.dataset.pet].kin]):PETS[b.dataset.pet][lang].replace(/ \(.*/,'');b.setAttribute('aria-pressed',b.dataset.pet===family(id)[0])});
   $('acts').replaceChildren(...PETS[id].acts.map(([n,en,th])=>{const b=document.createElement('button');b.textContent=lang==='th'?th:en;b.dataset.act=n;b.onclick=()=>pilot.act(n);return b}));
 }
 if(keep.get('bait')==='0')$('bait').checked=false;

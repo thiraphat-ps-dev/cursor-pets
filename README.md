@@ -1,6 +1,6 @@
 # Cursor Pets · ตัวตามเมาส์
 
-A cat, a dog, a snake, a dragon, a koi, a butterfly, a little ghost, a paper plane and two flying swords that follow your mouse. In English and Thai.
+Eighty-nine followers for your mouse: 15 cats, 29 dogs, 37 other animals (tiger, elephant, hedgehog, penguin and more), a snake, a dragon, a koi, a butterfly, a little ghost, a paper plane and two flying swords that follow your mouse. In English and Thai.
 
 **Live:** https://thiraphat-ps-dev.github.io/cursor-pets/
 
@@ -44,7 +44,7 @@ node build.mjs
 
 | Folder | What it holds |
 |---|---|
-| `core/` | `base` projection, eyes and effects · `cat` cat and dog · `chain` snake, dragon, koi · `blade` swords · `flyers` butterfly, ghost, paper plane · `pilot` pointer handling |
+| `core/` | `base` projection, eyes and effects · `cat` the four-legged skeleton and the dogs · `zoo` cats and the other animals · `chain` snake, dragon, koi · `blade` swords · `flyers` butterfly, ghost, paper plane · `pilot` pointer handling |
 | `src/` | The web page and the icon source |
 | `extension/` | The browser extension |
 | `desktop/` | The macOS and Windows app, built by GitHub Actions |
