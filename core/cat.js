@@ -257,7 +257,7 @@ class Quad{
     {const p=new Path2D();const K=this.K,q=K.fat||1,B=(K.barrel||[7.7,7.3,7.1]).map(r=>r*q);cone(p,hip,B[0],mid,B[1]);cone(p,mid,B[1],chest,B[2]);const o=W(0,0,zc),v=n=>sub(n,o),side=v(W(0,1,zc)),up=v(W(0,0,zc+1));
       // long fur: tufts all over the outline
       if(K.fluff)for(let i=0;i<5;i++)for(let j=0;j<7;j++){const a=(j+(i%2)*.5)/7*TAU,r=lerp(B[0],B[2],i/4)*.9,c2=Math.cos(a)*r,s2=Math.sin(a)*r;ball(p,mix(hip,chest,i/4).map((e,n)=>e+side[n]*c2+up[n]*s2),K.fluff)}
-      groups.push({k:0,p,kind:'body',hip,chest,side,up,B});
+      groups.push({k:0,p,kind:'body',hip,chest,side,up,B,pos:u=>u<.5?mix(hip,mid,u*2):mix(mid,chest,u*2-1)});
       // hair down to the floor
       if(K.skirt)for(const sg of[-1,1]){const h=new Path2D(),hair=new Path2D();for(let i=0;i<8;i++){const u=-.12+i*.17,m=mix(hip,chest,u),a=add(m,side,sg*(5-Math.abs(u-.5)*1.6)),b=add(mix(hip,chest,u-.1+Math.sin(this.t*5+i)*.02),side,sg*7);b[2]=Math.max(alt+1,m[2]-[9,11.5,10,12.5,10.5,12.5,10,8.5][i]);cone(h,a,3.2,b,.7);hair.moveTo(px(a),py(a));hair.lineTo(px(b),py(b))}groups.push({k:(side[1]*sg*C+side[2]*sg*S)*40+(side[1]*sg>=0?6:-6),p:h,hair,kind:'skirt'})}}
     // legs
@@ -293,11 +293,12 @@ class Quad{
         return{e,inn,sg,k:(ctr[1]-hd[1])*C+(ctr[2]-hd[2])*S}});
       // a bigger or smaller head on the same body
       const hs=this.K.head||1,M=hs===1?null:new DOMMatrix([hs,0,0,hs,px(hd)*(1-hs),py(hd)*(1-hs)]),fit=a=>{if(!M)return a;const b=new Path2D();b.addPath(a,M);return b};
-      groups.push({k:key(hd)*(['sleep'].includes(this.mode)?0:1)+(this.mode==='sleep'?20:0),p:fit(p),raw:p,hs,kind:'head',neck,ears,line:ears.map(e=>fit(e.e)),n1,hd});
+      groups.push({k:key(hd)*(['sleep'].includes(this.mode)?0:1)+(this.mode==='sleep'?20:0),p:fit(p),raw:p,hs,kind:'head',neck,ears,line:ears.map(e=>fit(e.e)),n1,hd,chest});
       // horns, shells, trunks and wings, in the same space as the body or the (scaled) head
       const K=this.K,b=groups[0],hk=groups[groups.length-1].k,x={H:(a,c2,u)=>H(a*hs,c2*hs,u*hs),hd,hk,F,R,alt,t:this.t,...b,k:0,lift:['leap','hang','dizzy'].includes(this.mode)?1:0};
       if(K.wing)for(const sg of[-1,1]){const go=this.flap?1:this.mode==='sleep'?0:['leap','hang','fall','dizzy'].includes(this.mode)?1:smooth((this.v-110)/60),fl=go*(.75+Math.sin(this.t*30)*.6),w=new Path2D(),s0=add(add(mix(hip,chest,.82),b.side,sg*(b.B[1]-1.6)),b.up,1.6),s1=add(add(add(mix(hip,chest,.05-go*.1),b.side,sg*(b.B[1]-.6+fl*8)),b.up,-2.6+fl*10),[0,0,1],0);cone(w,s0,3.6,s1,2);groups.push({k:(b.side[1]*C+b.side[2]*S)*sg*12+1,p:w,c:K.wing,kind:'part'})}
-      if(K.parts)for(const o of K.parts.call(K,x))groups.push({...o,kind:'part'})}
+      if(K.parts)for(const o of K.parts.call(K,x))groups.push({...o,kind:'part'});
+      if(this.wear)for(const o of dress(this.wear,{...x,U,hs,v:this.v,fur:(K.fluff||0)*.8}))groups.push({...o,kind:'part'})}
     // raised paws: behind the head while hanging, in front of the mouth while washing
     const hk=groups.find(o=>o.kind==='head').k,facing=F[1]*C+F[2]*S>0;
     for(const o of groups)if(o.kind==='leg'&&o.i<2){if(this.mode==='hang')o.k=hk-1;else if(this.K.wash&&this.groomT>0&&this.mode==='sit'&&o.i===1){o.k=hk-1;if(facing){const p=new Path2D();cone(p,add(o.foot,[0,0,1],-3),2.7,o.foot,3);groups.push({k:hk+1,p,kind:'paw'})}}}
@@ -318,14 +319,18 @@ class Quad{
     this.drawFx(g);
   }
   draw_body(g,o){g.strokeStyle=this.K.col.soft;g.lineWidth=.9;g.stroke(o.p);cel(g,o.p,this.K.col.cream,this.K.col.creamShade,-.8,-2.3);
+    const shirt=this.wear&&this.wear.body&&WEAR.body[this.wear.body].cloth?WEAR.body[this.wear.body]:null,bare=shirt?.14:9;if(shirt)wearShirt(g,shirt,o,this);
     // markings: how far from hip to chest, the angle round the body, size, colour
-    if(this.K.marks){g.save();g.clip(o.p);for(const[u,a,r,c]of this.K.marks){const n=[0,1,2].map(i=>o.side[i]*Math.cos(a)+o.up[i]*Math.sin(a)),k=depth(n);if(k<.05)continue;const q=add(mix(o.hip,o.chest,u),n,lerp(o.B[0],o.B[2],u));g.fillStyle=c;g.beginPath();g.ellipse(px(q),py(q),r,r*clamp(k+.25,.3,1),Math.atan2(n[1]*S-n[2]*C,n[0])+Math.PI/2,0,TAU);g.fill()}g.restore()}
+    if(this.K.marks){g.save();g.clip(o.p);for(const[u,a,r,c]of this.K.marks){if(u>bare)continue;const n=[0,1,2].map(i=>o.side[i]*Math.cos(a)+o.up[i]*Math.sin(a)),k=depth(n);if(k<.05)continue;const q=add(mix(o.hip,o.chest,u),n,lerp(o.B[0],o.B[2],u));g.fillStyle=c;g.beginPath();g.ellipse(px(q),py(q),r,r*clamp(k+.25,.3,1),Math.atan2(n[1]*S-n[2]*C,n[0])+Math.PI/2,0,TAU);g.fill()}g.restore()}
     const K=this.K,at=(u,a,r)=>add(mix(o.hip,o.chest,u),[0,1,2].map(i=>o.side[i]*Math.cos(a)+o.up[i]*Math.sin(a)),r);
-    if(K.stripes){g.save();g.clip(o.p);g.lineCap='round';const ax=sub(o.chest,o.hip),fs=clamp(Math.hypot(px(ax),py(ax))/(Math.hypot(...ax)||1),.45,1);for(const[u,a,b,w,c]of K.stripes){g.strokeStyle=c;g.lineWidth=w*fs;g.beginPath();let on=0;for(let i=0;i<=8;i++){const h=lerp(a,b,i/8),r=lerp(o.B[0],o.B[2],u),q=at(u,h,r),k=depth(sub(q,mix(o.hip,o.chest,u)));if(k<0){on=0;continue}g[on?'lineTo':'moveTo'](px(q),py(q));on=1}g.stroke()}g.restore()}
-    if(K.belly){const f=sub(o.chest,o.hip),l=Math.hypot(...f)||1,v=[0,1,2].map(i=>o.side[1]*0+[Math.cos(this.th),Math.sin(this.th),0][i]);if(depth(v)>-.2){const q=add(mix(o.hip,o.chest,.4),v,4.6);g.save();g.clip(o.p);g.fillStyle=K.belly;g.beginPath();g.ellipse(px(q),py(q),6.4*clamp(.45+depth(v),.4,1),9.4,0,0,TAU);g.fill();if(K.bellyMarks){g.fillStyle=K.bellyMarks;for(const[x,y]of[[-3,-1],[0,0],[3,-1],[-1.6,3],[1.6,3]]){g.beginPath();g.ellipse(px(q)+x,py(q)+y,.7,1.1,0,0,TAU);g.fill()}}g.restore()}}}
+    if(K.stripes){g.save();g.clip(o.p);g.lineCap='round';const ax=sub(o.chest,o.hip),fs=clamp(Math.hypot(px(ax),py(ax))/(Math.hypot(...ax)||1),.45,1);for(const[u,a,b,w,c]of K.stripes){if(u>bare)continue;g.strokeStyle=c;g.lineWidth=w*fs;g.beginPath();let on=0;for(let i=0;i<=8;i++){const h=lerp(a,b,i/8),r=lerp(o.B[0],o.B[2],u),q=at(u,h,r),k=depth(sub(q,mix(o.hip,o.chest,u)));if(k<0){on=0;continue}g[on?'lineTo':'moveTo'](px(q),py(q));on=1}g.stroke()}g.restore()}
+    if(K.belly&&!shirt){const f=sub(o.chest,o.hip),l=Math.hypot(...f)||1,v=[0,1,2].map(i=>o.side[1]*0+[Math.cos(this.th),Math.sin(this.th),0][i]);if(depth(v)>-.2){const q=add(mix(o.hip,o.chest,.4),v,4.6);g.save();g.clip(o.p);g.fillStyle=K.belly;g.beginPath();g.ellipse(px(q),py(q),6.4*clamp(.45+depth(v),.4,1),9.4,0,0,TAU);g.fill();if(K.bellyMarks){g.fillStyle=K.bellyMarks;for(const[x,y]of[[-3,-1],[0,0],[3,-1],[-1.6,3],[1.6,3]]){g.beginPath();g.ellipse(px(q)+x,py(q)+y,.7,1.1,0,0,TAU);g.fill()}}g.restore()}}}
   draw_part(g,o){g.strokeStyle=this.K.col.soft;g.lineWidth=.9;g.stroke(o.p);cel(g,o.p,o.c[0],o.c[1],-.6,-.8);if(o.after)o.after(g)}
   draw_skirt(g,o){const c=this.K.skirt;g.strokeStyle=this.K.col.soft;g.lineWidth=.9;g.stroke(o.p);cel(g,o.p,c[0],c[1],-.7,-1);g.strokeStyle=c[1];g.lineWidth=.6;g.stroke(o.hair)}
-  draw_leg(g,o){
+  draw_leg(g,o){this.bareLeg(g,o);
+    // short sleeves
+    const w=this.wear&&o.i<2&&WEAR.body[this.wear.body];if(w&&w.cloth){const q=new Path2D();cone(q,o.J,6,mix(o.J,o.knee,.55),4.600);inside(g,o.p,()=>{g.fillStyle=w.cloth[0];g.fill(q)})}}
+  bareLeg(g,o){
     const x0=px(o.J),y0=py(o.J),x1=px(o.foot),y1=py(o.foot);
     const G=(a,b,m)=>{const q=g.createLinearGradient(x0,y0,x1+.01,y1+.01);q.addColorStop(0,a);q.addColorStop(m,a);q.addColorStop(Math.min(1,m+.32),b);return q};
     if(this.K.legCol){g.strokeStyle=this.K.col.soft;g.lineWidth=1;g.stroke(o.p);cel(g,o.p,this.K.legCol[0],this.K.legCol[1],-.7,-.5);return}
@@ -342,7 +347,7 @@ class Quad{
     const{H,F,R,U,hd}=h,K=this.K,col=K.col,ax=headAxes(hd,h.yaw,h.pitch,h.roll);
     cel(g,o.neck,K.neck||col.cream,K.neckShade||col.creamShade);
     if(K.neckSpots||K.neckBands){g.save();g.clip(o.neck);const a=o.n1,d=sub(hd,o.n1);for(let i=-3;i<5;i++){const q=add(a,d,i*.24);if(K.neckBands){g.strokeStyle=K.neckBands;g.lineWidth=1.6;g.beginPath();g.moveTo(px(q)-7,py(q)+1);g.lineTo(px(q)+7,py(q)-1);g.stroke()}else{g.fillStyle=K.neckSpots;g.beginPath();g.ellipse(px(q)+(i%2?2.4:-2),py(q),2,1.7,0,0,TAU);g.fill()}}g.restore()}
-   if(!K.bare)K.collar(g,o,ax);
+    const wn=this.wear&&WEAR.neck[this.wear.neck];if(wn)wearNeck(g,wn,o,ax,this);else if(!K.bare)K.collar(g,o,ax);
     g.save();if(o.hs!==1){g.translate(px(hd),py(hd));g.scale(o.hs,o.hs);g.translate(-px(hd),-py(hd))}o={...o,p:o.raw};
     const ear=e=>{g.strokeStyle=col.line;g.lineWidth=.9;g.stroke(e.e);cel(g,e.e,col.ear||col.dark,col.earShade||col.darkShade,-.5,-.5);if(depth([0,1,2].map(i=>F[i]*.72+R[i]*e.sg*.62))>.12&&!K.flop){g.fillStyle=col.pink;g.fill(e.inn)}};
     const es=o.ears.slice().sort((a,b)=>a.k-b.k);
@@ -356,7 +361,7 @@ class Quad{
     es.filter(e=>e.k>=1).forEach(ear);
     let open=this.P.open;if(this.blinkT>0)open*=Math.abs(this.blinkT-.08)/.08;
     for(const sg of[-1,1])if(!K.fringe)ax.on(g,sg*(K.eyeAt||.47),K.eyeUp||.02,K.eyeR||9.2,()=>eye(g,{sg,t:this.t,open,happy:this.P.happy,dizzy:this.mode==='dizzy'||this.mode==='fall',...K.eye,...(sg>0&&K.eye&&K.eye.odd?{iris:K.eye.odd}:{}),pupil:this.P.pupil,look:clamp(this.P.hyaw,-.8,.8)*.35,...K.eye}));
-    K.features(g,ax,this);if(K.top)K.top(g,ax);g.restore();
+    K.features(g,ax,this);if(K.top)K.top(g,ax);const wf=this.wear&&WEAR.face[this.wear.face];if(wf)wearFace(g,wf,ax,K);g.restore();
   }
   drawFx(g){drawFx(g,this.fx);if((this.mode==='dizzy'||this.mode==='fall')&&this.headPos)stars(g,px(this.headPos),py(this.headPos)-13,this.t)}
 }

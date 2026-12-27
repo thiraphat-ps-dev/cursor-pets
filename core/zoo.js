@@ -118,3 +118,5 @@ bird('owl','Owl','นกฮูก',{col:{sock:'#e9b13c',sockShade:'#bd8519',paw:
 
 /* where each one lives (cats and dogs use the home named after their group) */
 for(const[h,l]of Object.entries({wheel:'hamster hedgehog squirrel',pond:'duck frog turtle otter crocodile hippo',onsen:'capybara',perch:'owl rooster chick',tree:'panda redpanda koala monkey raccoon',rocks:'tiger lion snowleopard fox wolf giraffe elephant',ice:'penguin polarbear',hay:'pig sheep goat cow buffalo horse zebra deer',burrow:'rabbit lop'}))for(const id of l.split(' '))PETS[id].home=h;
+/* shells and spines leave no room for a shirt or a cape */
+for(const id of['turtle','hedgehog'])PETS[id].bareBack=true;

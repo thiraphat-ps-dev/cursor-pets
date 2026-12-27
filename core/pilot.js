@@ -7,7 +7,7 @@ function createPilot(canvas,{size,scale=2,hidden=false,pet='cat',saver=false}){
   const z=size();let base=scale,id=PETS[pet]?pet:'cat';scale=base*(PETS[id].size||1);
   let cat=PETS[id].make(...at(z.w*.55,z.h*.55));
   const m={sx:z.w*.55+40,sy:z.h*.55+30,x:0,y:0,vx:0,speed:0,moved:false},last={x:m.sx,y:m.sy};
-  let guide=null,down=null,flips=[],dir=0,ext=0,shown=!hidden,on=false,raf=0,timer=0,still=0,pace=0,prev=0,bw=0,ratio=0,skip=0;
+  let wear=null,guide=null,down=null,flips=[],dir=0,ext=0,shown=!hidden,on=false,raf=0,timer=0,still=0,pace=0,prev=0,bw=0,ratio=0,skip=0;
   canvas.style.cssText+=';position:fixed;left:0;top:0;right:auto;bottom:auto;margin:0;pointer-events:none;will-change:transform;display:'+(shown?'block':'none');
 
   const show=v=>{if(v!==shown){shown=v;canvas.style.display=v?'block':'none';if(v)wake()}};
@@ -66,23 +66,29 @@ function createPilot(canvas,{size,scale=2,hidden=false,pet='cat',saver=false}){
     move(x,y){if(x!==m.sx||y!==m.sy)wake();move(x,y)},press(x,y){wake(1);press(x,y)},wheel(d){wake(1);wheel(d)},
     act(n){if(shown){wake(1);cat.act(n,m)}},
     setScale(n){base=n;n*=PETS[id].size||1;const k=scale/n;scale=n;cat.shift(cat.x*(k-1),cat.y*(k-1));wake()},
-    setPet(n){if(!PETS[n]||n===id)return;wake(1);const o=cat,to=base*(PETS[n].size||1),k=scale/to;id=n;scale=to;bw=0;down=null;cat=PETS[n].make(o.x*k,o.y*k);
+    setPet(n){if(!PETS[n]||n===id)return;wake(1);const o=cat,to=base*(PETS[n].size||1),k=scale/to;id=n;scale=to;bw=0;down=null;cat=PETS[n].make(o.x*k,o.y*k);wear=null;
       for(let i=0;i<9;i++){const a=i/9*TAU;cat.fx.push(fxAt('dust',cat.x,cat.y,9,.5,{vx:Math.cos(a)*34,vy:Math.sin(a)*34,vz:8,r:3}))}},
+    // clothes: {hat,face,neck,body}, each the name of a thing in WEAR
+    setWear(w){wear=cat.wear=w&&Object.values(w).some(Boolean)?w:null;wake(1)},get wear(){return wear},
     hide(){show(false);down=null;if(cat.mode==='hang')cat.drop(at(0,size().h)[1])},
     isShown:()=>shown,
     start(){if(!on){on=true;prev=performance.now();wake()}},
     stop(){on=false;cancelAnimationFrame(raf);clearTimeout(timer);raf=timer=0}};
 }
 /* a still picture of one pet, for menus and icons */
-function portrait(canvas,id,{fit=1,seed=1}={}){
-  const g=canvas.getContext('2d'),n=canvas.width,q=PETS[id].make(0,0),m={x:0,y:0,vx:0,speed:0,moved:true};q.t=seed;q.earT=[0,0];
+function portrait(canvas,id,{fit=1,seed=1,wear=null,back=false,head=false}={}){
+  const g=canvas.getContext('2d'),n=canvas.width,q=PETS[id].make(0,0),m={x:0,y:0,vx:0,speed:0,moved:true};q.t=seed;q.earT=[0,0];q.wear=wear;
   if(q instanceof Blade){q.a=-.8;q.h=-999;q.roll=.2;const u=n/(74*fit);q.X=q.Y=0;const a=q.a;q.tas.forEach((p,i)=>{p.x=p.px=-Math.cos(a)*17;p.y=p.py=-Math.sin(a)*17+i*2.2});g.setTransform(u,0,0,u,n/2-u*11,n/2+u*13);q.draw(g);return}
   if(q instanceof Flyer){m.x=0;m.y=0;q.x=q.y=0;if(id==='butterfly'){q.th=.5;q.open=.32;q.pitch=.25;q.mode='perch'}else if(id==='ghost'){q.look=[1.6,1];q.t=1}else{q.th=-.42;q.pitch=.12;q.bank=-.25;q.trail=[]}q.blinkT=0}
   else if(q instanceof Chain){const fly=q.K.fly;q.lookA=1.2;
     if(id==='koi'){for(let i=0;i<150;i++){m.x=q.x+Math.cos(.55)*90;m.y=q.y+Math.sin(.55)*90;q.update(1/90,m)}}
     else{q.c=[0,0];q.side=1;q.mode='coil';for(let i=0;i<260;i++){m.x=q.c[0]+9;m.y=q.c[1]+24;q.idle=0;q.blinkT=0;q.blink=9;q.tongue=.3;q.update(1/90,m)}}
-  }else{for(let i=0;i<130;i++){q.hold=true;q.th=1.05;q.mode='sit';q.idle=0;q.blink=9;q.blinkT=0;m.x=q.x+Math.cos(1.2)*33;m.y=q.y+Math.sin(1.2)*33;q.update(1/90,m);q.earT=[0,0]}q.th=1.05}
+  }else{
+    // sitting and looking at you, or from behind for what is worn on the back
+    const a=back?-2.500:1.05,b=back?-2.500:1.2;for(let i=0;i<130;i++){q.hold=true;q.th=a;q.mode=back?'follow':'sit';q.idle=0;q.blink=9;q.blinkT=0;m.x=q.x+Math.cos(b)*(back?20:33);m.y=q.y+Math.sin(b)*(back?20:33);q.update(1/90,m);q.earT=[0,0]}q.th=a}
   q.fx=[];
+  // hats, glasses and scarves: only the head, close up
+  if(head){q.draw(document.createElement('canvas').getContext('2d'));const h=q.headPos,u=n/(43*Math.max(.86,q.K.head||1)+(q.K.mane?6:0));g.setTransform(u,0,0,u,n/2-u*px(h),n*.56-u*py(h));q.draw(g);return}
   // measure on a scratch canvas, then fill the frame
   const t=document.createElement('canvas');t.width=t.height=260;const s=t.getContext('2d',{willReadFrequently:true});s.setTransform(1,0,0,1,130-q.x,150-q.y*S);q.draw(s);
   const d=s.getImageData(0,0,260,260).data;let x0=260,x1=0,y0=260,y1=0;for(let y=0;y<260;y++)for(let x=0;x<260;x++)if(d[(y*260+x)*4+3]>90){x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)}
@@ -107,5 +113,5 @@ const BAIT={
   jian:target('#1f7f7a'),dao:target('#c8412f')
 };
 const pointerCss=id=>`url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='32' height='32'>${BAIT[id]||BAIT[PETS[id].kin]}</svg>`)}") 16 16, auto`;
-root.CursorPets={PETS,createPilot,portrait,pointerCss,createHome,Homes,TAU,S,C};
+root.CursorPets={PETS,createPilot,portrait,pointerCss,createHome,Homes,WEAR,TAU,S,C};
 })(globalThis);
