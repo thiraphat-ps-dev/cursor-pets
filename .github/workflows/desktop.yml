@@ -1,6 +1,6 @@
 name: Desktop app
 
-# Builds the app, opens it on a real Mac and a real Windows machine, and moves the mouse there.
+# Builds the app, opens it on an Apple silicon Mac, an Intel Mac and a Windows machine, and moves the mouse there.
 # A tag such as app-v0.1.0 also publishes the files as a pre-release.
 on:
   workflow_dispatch:
@@ -16,8 +16,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { os: macos-latest, name: mac }
-          - { os: windows-latest, name: windows }
+          - { os: macos-latest, name: mac-arm64, args: --mac --arm64 }
+          - { os: macos-15-intel, name: mac-x64, args: --mac --x64 }
+          - { os: windows-latest, name: windows, args: --win }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 25
     defaults:
@@ -37,10 +38,10 @@ jobs:
       - name: The shared code is up to date
         run: node ../build.mjs && git diff --exit-code
       - run: npm ci --ignore-scripts
-      - run: npm run dist
+      - run: npm run dist -- ${{ matrix.args }}
       - name: Try it on macOS
         if: runner.os == 'macOS'
-        run: bash test/mac.sh
+        run: bash test/mac.sh ${{ matrix.name == 'mac-x64' && 'x64' || 'arm64' }}
       - name: Try it on Windows
         if: runner.os == 'Windows'
         shell: pwsh

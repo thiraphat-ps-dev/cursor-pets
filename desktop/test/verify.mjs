@@ -11,7 +11,7 @@ const checks={
   'the pet moved after it':span('px')>100,
   'the click library loads':r.native===true,
   'the click listener runs (macOS needs permission first)':r.hooked||r.platform==='darwin',
-  'scrolling reached the pet':r.platform==='darwin'||modes.includes('roll'),
+  'scrolling reached the pet, when clicks are allowed':!r.hooked||modes.includes('roll'),
 };
 for(const[k,v]of Object.entries(checks))console.log(v?'ok  ':'FAIL',k);
 process.exit(Object.values(checks).every(Boolean)?0:1);
