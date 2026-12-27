@@ -100,13 +100,14 @@ function selfTest(){
 }
 
 function menu(){
+  const who=f=>Object.entries(pets).filter(([,p])=>f(p)).map(([id,p])=>({label:t(p.en,p.th),type:'radio',checked:conf.pet===id,click:()=>save({pet:id})}));
   const box=(label,k)=>({label,type:'checkbox',checked:conf[k],click:i=>save({[k]:i.checked})});
   const act=(label,n)=>({label,click:()=>send('act',n)});
   tray.setContextMenu(Menu.buildFromTemplate([
     {label:t('Show','แสดง'),type:'checkbox',checked:conf.on,accelerator:HOTKEY,registerAccelerator:false,click:i=>save({on:i.checked})},
     ...(mac&&!hooked?[{label:t('Allow clicks and scrolling…','อนุญาตให้รู้จังหวะคลิกและเลื่อน…'),click:allow}]:[]),
     {type:'separator'},
-    {label:t('Follower','ตัวละคร'),submenu:Object.entries(pets).map(([id,p])=>({label:t(p.en,p.th),type:'radio',checked:conf.pet===id,click:()=>save({pet:id})}))},
+    {label:t('Follower','ตัวละคร'),submenu:[{label:t('Dogs','หมา'),submenu:who(p=>p.kin)},...who(p=>!p.kin)]},
     {label:t('Size','ขนาด'),submenu:[[1,'S'],[1.5,'M'],[2,'L'],[3,'XL']].map(([v,l])=>({label:l,type:'radio',checked:conf.scale===v,click:()=>save({scale:v})}))},
     {label:t('Moves','ท่าทาง'),submenu:(pets[conf.pet]?.acts||[]).map(([n,e,h])=>act(t(e,h),n))},
     {type:'separator'},

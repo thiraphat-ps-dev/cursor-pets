@@ -99,6 +99,6 @@ const BAIT={
   plane:outlined("<path fill='#fff' d='M9 24a5.500 5.500 0 0 1-.500-11A8 8 0 0 1 23.500 12 6 6 0 0 1 23 24z'/>","<circle cx='16' cy='16.500' r='1.700' fill='#3d8fc4'/>"),
   jian:target('#1f7f7a'),dao:target('#c8412f')
 };
-const pointerCss=id=>`url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='32' height='32'>${BAIT[id]}</svg>`)}") 16 16, auto`;
+const pointerCss=id=>`url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='32' height='32'>${BAIT[id]||BAIT[PETS[id].kin]}</svg>`)}") 16 16, auto`;
 root.CursorPets={PETS,createPilot,portrait,pointerCss,TAU,S,C};
 })(globalThis);

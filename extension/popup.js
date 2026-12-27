@@ -4,7 +4,7 @@ const $=i=>document.getElementById(i),T=(k,...a)=>chrome.i18n.getMessage(k,a);
 document.documentElement.lang=chrome.i18n.getUILanguage();
 document.querySelectorAll('[data-t]').forEach(e=>e.textContent=T(e.dataset.t));
 const TH=chrome.i18n.getUILanguage().startsWith('th'),{PETS}=CursorPets;
-for(const id in PETS)$('pet').add(new Option(PETS[id][TH?'th':'en'],id));
+let dogs;for(const id in PETS){const o=new Option(PETS[id][TH?'th':'en'],id);if(PETS[id].kin){if(!dogs){dogs=document.createElement('optgroup');dogs.label=TH?'หมา':'Dogs';$('pet').append(dogs)}dogs.append(o)}else $('pet').append(o)}
 $('on').setAttribute('aria-label',T('name'));
 (async()=>{
   const conf=await chrome.storage.local.get(DEFAULTS),save=o=>{Object.assign(conf,o);chrome.storage.local.set(o)};
