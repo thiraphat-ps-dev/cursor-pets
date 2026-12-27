@@ -1119,15 +1119,17 @@ PETS.plane={en:'Paper plane',th:'เครื่องบินกระดา�
 /* ---------- pilot: turns pointer events into pet behaviour, on any host ----------
    The host gives a canvas and a size, then reports the pointer. All positions are CSS pixels.
    The canvas is a small box moved with a transform, so a large screen costs nothing. */
-function createPilot(canvas,{size,scale=2,hidden=false,pet='cat'}){
+function createPilot(canvas,{size,scale=2,hidden=false,pet='cat',saver=false}){
   const g=canvas.getContext('2d'),opts={click:true,leap:true,drag:true,wheel:true,shake:true};
   const at=(x,y)=>[x/scale,y/(S*scale)];
   const z=size();let id=PETS[pet]?pet:'cat',cat=PETS[id].make(...at(z.w*.55,z.h*.55));
   const m={sx:z.w*.55+40,sy:z.h*.55+30,x:0,y:0,vx:0,speed:0,moved:false},last={x:m.sx,y:m.sy};
-  let down=null,flips=[],dir=0,ext=0,shown=!hidden,raf=0,prev=0,bw=0,ratio=0,skip=0;
+  let down=null,flips=[],dir=0,ext=0,shown=!hidden,on=false,raf=0,timer=0,still=0,pace=0,prev=0,bw=0,ratio=0,skip=0;
   canvas.style.cssText+=';position:fixed;left:0;top:0;right:auto;bottom:auto;margin:0;pointer-events:none;will-change:transform;display:'+(shown?'block':'none');
 
-  const show=v=>{if(v!==shown){shown=v;canvas.style.display=v?'block':'none'}};
+  const show=v=>{if(v!==shown){shown=v;canvas.style.display=v?'block':'none';if(v)wake()}};
+  // draw again at the next chance, whatever pause was planned
+  const wake=now=>{const rested=still>.5;still=0;if(on&&shown&&!raf&&(now||rested||!timer)){clearTimeout(timer);timer=0;prev=Math.max(prev,performance.now()-17);raf=requestAnimationFrame(frame)}};
   // walk in from the nearest side edge
   const enter=(x,y)=>{const {w,h}=size(),left=x<w/2,p=at(left?-60:w+60,clamp(y+30,0,h));
     cat.enter(p[0],p[1],left?0:Math.PI);down=null;flips=[];
@@ -1161,19 +1163,30 @@ function createPilot(canvas,{size,scale=2,hidden=false,pet='cat'}){
     g.setTransform(r*scale,0,0,r*scale,-ox*r,-oy*r);cat.draw(g);
     canvas.style.transform=`translate(${ox}px,${oy}px)`;
   };
-  const frame=now=>{raf=requestAnimationFrame(frame);if(!shown){prev=now;return}
-    // a sleeping cat only breathes: a third of the frames is plenty
-    if(cat.calm&&!m.moved&&m.sx===last.x&&m.sy===last.y&&(skip=(skip+1)%3))return;
-    const dt=clamp((now-prev)/1000,.001,.05);prev=now;tick(dt);paint()};
-  return{get cat(){return cat},get pet(){return id},m,opts,tick,paint,move,press,release,wheel,enter,
-    act:n=>shown&&cat.act(n,m),
-    setScale(n){const k=scale/n;scale=n;cat.shift(cat.x*(k-1),cat.y*(k-1))},
-    setPet(n){if(!PETS[n]||n===id)return;const o=cat;id=n;bw=0;down=null;cat=PETS[n].make(o.x,o.y);
+  /* Saver mode (extension and desktop app). Most of the cost is putting any picture on the screen at all, so draw fewer:
+     60 a second for tricks and fast runs, 30 otherwise, 20 once the hand has rested for twenty seconds, 12 for a pet that
+     sleeps. Nothing runs while hidden. */
+  const BUSY=/leap|roll|dizzy|hang|slash|glide|crouch|fall|drop|stretch/;
+  const pause=()=>!saver||BUSY.test(cat.mode)||pace>260&&still<2?0:cat.mode==='sleep'||cat.mode==='land'&&!cat.v?72:still>20?46:28;
+  const frame=now=>{
+    raf=0;if(!on||!shown)return;
+    // on fast screens drawing at every second refresh is enough
+    if(saver&&now-prev<9.5){raf=requestAnimationFrame(frame);return}
+    const dt=clamp((now-prev)/1000,.001,.1);prev=now;
+    still=m.sx===last.x&&m.sy===last.y&&!down?still+dt:0;
+    if(saver||!(cat.calm&&still&&(skip=(skip+1)%3))){const x=cat.x,y=cat.y;tick(dt);pace=lerp(pace,Math.hypot(cat.x-x,(cat.y-y)*S)*scale/dt,.3);paint()}else prev-=dt*1000;
+    const gap=pause();if(gap)timer=setTimeout(()=>{timer=0;if(on&&shown)raf=requestAnimationFrame(frame)},gap);else raf=requestAnimationFrame(frame);
+  };
+  return{get cat(){return cat},get pet(){return id},m,opts,tick,paint,release,enter,
+    move(x,y){if(x!==m.sx||y!==m.sy)wake();move(x,y)},press(x,y){wake(1);press(x,y)},wheel(d){wake(1);wheel(d)},
+    act(n){if(shown){wake(1);cat.act(n,m)}},
+    setScale(n){const k=scale/n;scale=n;cat.shift(cat.x*(k-1),cat.y*(k-1));wake()},
+    setPet(n){if(!PETS[n]||n===id)return;wake(1);const o=cat;id=n;bw=0;down=null;cat=PETS[n].make(o.x,o.y);
       for(let i=0;i<9;i++){const a=i/9*TAU;cat.fx.push(fxAt('dust',o.x,o.y,9,.5,{vx:Math.cos(a)*34,vy:Math.sin(a)*34,vz:8,r:3}))}},
     hide(){show(false);down=null;if(cat.mode==='hang')cat.drop(at(0,size().h)[1])},
     isShown:()=>shown,
-    start(){if(!raf){prev=performance.now();raf=requestAnimationFrame(frame)}},
-    stop(){cancelAnimationFrame(raf);raf=0}};
+    start(){if(!on){on=true;prev=performance.now();wake()}},
+    stop(){on=false;cancelAnimationFrame(raf);clearTimeout(timer);raf=timer=0}};
 }
 /* a still picture of one pet, for menus and icons */
 function portrait(canvas,id,{fit=1,seed=1}={}){

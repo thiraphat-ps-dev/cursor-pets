@@ -1,4 +1,6 @@
-A first test version. It has been opened automatically on GitHub's Mac and Windows machines, but no person has used it yet. Please report what breaks.
+A test version. Every build is opened automatically on GitHub's Mac and Windows machines, but it has not been used by a person on a Mac yet. Please report what breaks.
+
+New in 0.1.1: uses less of the processor. The pet is drawn 60 times a second only for tricks and fast runs, 30 otherwise, and 12 while it sleeps.
 
 แอปรุ่นทดลอง ให้ตัวละครตามเมาส์ได้ทั้งเครื่อง
 

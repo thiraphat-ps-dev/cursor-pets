@@ -7,7 +7,7 @@ const mac=process.platform==='darwin',HOTKEY='CommandOrControl+Alt+C';
 const DEFAULTS={on:true,pet:'cat',scale:1.5,leap:true,drag:true,wheel:true,shake:true,capture:false};
 // --self-test=<folder>: run for a few seconds with fixed settings, write down what happened, then quit
 const TEST=(process.argv.find(a=>a.startsWith('--self-test='))||'').slice(12);
-let pets={},conf={...DEFAULTS},win=null,tray=null,display=null,ready=false,hooked=false,first=false,waiting=0,poll=0,last={x:NaN,y:NaN};
+let pets={},conf={...DEFAULTS},win=null,tray=null,display=null,ready=false,hooked=false,first=false,waiting=0,movedAt=0,poll=0,last={x:NaN,y:NaN};
 
 if(!app.requestSingleInstanceLock())app.quit();
 else app.whenReady().then(start);
@@ -24,7 +24,7 @@ function start(){
   display=screen.getDisplayNearestPoint(screen.getCursorScreenPoint());
   win=new BrowserWindow({...area(display),show:false,frame:false,transparent:true,backgroundColor:'#00000000',hasShadow:false,resizable:false,movable:false,
     minimizable:false,maximizable:false,fullscreenable:false,focusable:false,skipTaskbar:true,alwaysOnTop:true,enableLargerThanScreen:true,
-    webPreferences:{preload:path.join(__dirname,'preload.js'),backgroundThrottling:false}});
+    webPreferences:{preload:path.join(__dirname,'preload.js'),backgroundThrottling:false,spellcheck:false}});
   win.setIgnoreMouseEvents(true);
   win.setAlwaysOnTop(true,'screen-saver');
   if(mac)win.setVisibleOnAllWorkspaces(true,{visibleOnFullScreen:true});
@@ -47,12 +47,14 @@ function place(d){display=d;win.setBounds(area(d));send('home')}
 function apply(){
   if(!ready)return;
   send('conf',conf);win.setContentProtection(!conf.capture);
-  clearInterval(poll);
-  if(conf.on){win.showInactive();poll=setInterval(track,16)}else{send('hide');win.hide()}
+  clearTimeout(poll);
+  if(conf.on){win.showInactive();watch()}else{send('hide');win.hide()}
   menu();
 }
+// look at the pointer 60 times a second while it moves, 20 times once it has rested for two seconds
+function watch(){track();poll=setTimeout(watch,Date.now()-movedAt<2000?16:50)}
 function track(){
-  const p=screen.getCursorScreenPoint();if(p.x===last.x&&p.y===last.y)return;last=p;
+  const p=screen.getCursorScreenPoint();if(p.x===last.x&&p.y===last.y)return;last=p;movedAt=Date.now();
   const d=screen.getDisplayNearestPoint(p);if(d.id!==display.id)place(d);
   send('move',p.x-display.bounds.x,p.y-display.bounds.y);
 }

@@ -1,5 +1,5 @@
 'use strict';
-const pilot=CursorPets.createPilot(document.getElementById('cat'),{size:()=>({w:innerWidth,h:innerHeight}),scale:1.5,hidden:true});
+const pilot=CursorPets.createPilot(document.getElementById('cat'),{size:()=>({w:innerWidth,h:innerHeight}),scale:1.5,hidden:true,saver:true});
 const on={
   conf(c){pilot.setPet(c.pet);pilot.setScale(c.scale);for(const k of['leap','drag','wheel','shake'])pilot.opts[k]=c[k];if(c.on)pilot.start()},
   move:(x,y)=>pilot.move(x,y),

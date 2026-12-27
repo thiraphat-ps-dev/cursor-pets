@@ -9,7 +9,7 @@
     host=document.createElement('div');host.setAttribute('aria-hidden','true');
     host.style.cssText='all:initial;position:fixed;left:0;top:0;width:0;height:0;z-index:2147483647;pointer-events:none';
     const c=document.createElement('canvas');host.attachShadow({mode:'closed'}).append(c);document.documentElement.append(host);
-    pilot=CursorPets.createPilot(c,{size:()=>({w:innerWidth,h:innerHeight}),scale:conf.scale,pet:conf.pet,hidden:true});
+    pilot=CursorPets.createPilot(c,{size:()=>({w:innerWidth,h:innerHeight}),scale:conf.scale,pet:conf.pet,hidden:true,saver:true});
   };
   // The page only inherits this pointer, so links keep the hand and text boxes keep their own.
   // Files of the extension are used because strict pages refuse pictures written into the style.
