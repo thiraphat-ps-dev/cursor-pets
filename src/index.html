@@ -40,6 +40,7 @@ dialog{border:0;border-radius:20px;padding:24px;width:min(34rem,calc(100vw - 24p
 dialog::backdrop{background:rgba(20,25,25,.45)}
 dialog h2{margin:0 44px .3em 0;font-size:26px;line-height:1.25}
 dialog h3{margin:18px 0 4px;font-size:16px}
+details{border-top:1px solid var(--bg)}summary{padding:9px 0;cursor:pointer}details ol{padding-bottom:10px}
 dialog p{margin:0;color:var(--soft)}
 dialog ol{margin:0;padding-left:1.3em}dialog li{margin:2px 0}
 dialog a{color:inherit}
@@ -67,8 +68,10 @@ body.sheet>:not(canvas){display:none}
   <h2 id="appt" data-t="get"></h2><button id="close">×</button>
   <p data-t="app"></p>
   <div id="files"></div>
-  <h3 data-t="macT"></h3><ol id="mac"></ol>
-  <h3 data-t="winT"></h3><ol id="win"></ol>
+  <h3 data-t="steps"></h3>
+  <details name="how" id="dmac"><summary data-t="macT"></summary><ol id="mac"></ol></details>
+  <details name="how" id="dwin"><summary data-t="winT"></summary><ol id="win"></ol></details>
+  <details name="how" id="dext"><summary data-t="extT"></summary><ol id="ext"></ol></details>
   <p id="more"><span data-t="safe"></span> <a href="https://github.com/thiraphat-ps-dev/cursor-pets/releases" data-t="all"></a></p>
 </dialog>
 <canvas id="stage"></canvas>
@@ -86,11 +89,12 @@ body.sheet>:not(canvas){display:none}
 'use strict';
 const {PETS,createPilot,portrait,pointerCss,TAU,S}=CursorPets,$=i=>document.getElementById(i);
 const TEXT={
-  en:{get:'Get the app',close:'Close',app:'The pets walk over your whole desktop, on top of every window. This is a first test version: it is free, and not signed with a paid certificate, so your computer warns you the first time.',
-    macT:'On a Mac',mac:['Drag Cursor Pets to Applications and open it. Close the warning.','Go to System Settings → Privacy & Security, scroll down and choose Open Anyway.','To let pets react to clicks and scrolling, choose Allow clicks and turn on Cursor Pets under Accessibility. Following works without it.'],
-    winT:'On Windows',win:['If a blue warning appears, choose More info → Run anyway.','If Windows blocks it with no way past, Smart App Control is on. Leave it on, and use this page instead.'],
-    safe:'It uses the mouse only, ignores key presses, and sends nothing anywhere. To change pets or quit, click the cat icon in the menu bar or system tray.',all:'All versions',
-    files:{arm64:['Mac, Apple silicon','M1 or later, macOS 13+'],x64:['Mac, Intel','macOS 13+'],win:['Windows','64-bit']},
+  en:{get:'Download',close:'Close',app:'The pets walk over your whole desktop, on top of every window. This is a first test version: it is free, and not signed with a paid certificate, so your computer warns you the first time.',
+    steps:'First-time steps',macT:'Mac app',mac:['Drag Cursor Pets to Applications and open it. Close the warning.','Go to System Settings → Privacy & Security, scroll down and choose Open Anyway.','To let pets react to clicks and scrolling, choose Allow clicks and turn on Cursor Pets under Accessibility. Following works without it.'],
+    winT:'Windows app',win:['If a blue warning appears, choose More info → Run anyway.','If Windows blocks it with no way past, Smart App Control is on. Leave it on, and use the extension instead.'],
+    extT:'Chrome or Edge extension',ext:['Unzip the file and keep the folder somewhere it can stay.','Open chrome://extensions (edge://extensions in Edge) and turn on Developer mode.','Choose Load unpacked and pick the cursor-pets-extension folder.','Reload the pages you already had open. Choose a pet from the extension’s icon.'],
+    safe:'The app uses the mouse only, ignores key presses, and sends nothing anywhere. To change pets or quit, click the cat icon in the menu bar or system tray.',all:'All versions',
+    files:{arm64:['Mac, Apple silicon','M1 or later, macOS 13+'],x64:['Mac, Intel','macOS 13+'],win:['Windows','64-bit'],ext:['Chrome or Edge','Extension, web pages only']},
     title:'Pick who follows your mouse',size:'Size',dark:'Dark page',bait:'Themed pointer',other:'ไทย',pets:'Who follows the mouse',
     quad:'Move and it runs after you. Click nearby for a paw, or far away for a leap. Scroll to roll it, drag to lift it, shake to make it dizzy. Leave it alone and it falls asleep.',
     snake:'It slithers after you along the exact path its head took. Click to make it strike, scroll and it bites its tail and rolls away. Drag to dangle it, then let go.',
@@ -100,11 +104,12 @@ const TEXT={
     plane:'It cannot hover, so it circles your pointer and banks into every turn. Drag and let go while moving to throw it. Scroll for a loop, shake to crumple it. Keep still and it lands.',
     koi:'It swims through the page as if it were a pond. Click to feed it, scroll for a loop, drag to hook it.',
     blade:'It flies point first and hovers at your hand. Click to cut, click far away to thrust, scroll to whirl it. Drag and you are holding the grip. Leave it and it plants itself in the ground.'},
-  th:{get:'โหลดแอป',close:'ปิด',app:'ตัวละครจะเดินได้ทั้งหน้าจอ อยู่เหนือทุกหน้าต่าง ตอนนี้เป็นรุ่นทดลอง ใช้ฟรี และยังไม่ได้เซ็นด้วยใบรับรองแบบเสียเงิน เครื่องจึงเตือนตอนเปิดครั้งแรก',
-    macT:'บน Mac',mac:['ลาก Cursor Pets ลง Applications แล้วเปิด จากนั้นปิดคำเตือน','ไปที่ System Settings → Privacy & Security เลื่อนลงแล้วกด Open Anyway','ถ้าอยากให้ตอบสนองตอนคลิกและเลื่อน กด “อนุญาตให้รู้จังหวะคลิก” แล้วเปิดสวิตช์ Cursor Pets ใน Accessibility ถ้าไม่เปิดก็ยังตามเมาส์ได้'],
-    winT:'บน Windows',win:['ถ้าขึ้นคำเตือนสีฟ้า กด More info → Run anyway','ถ้าถูกบล็อกโดยไม่มีปุ่มให้ไปต่อ แปลว่าเครื่องเปิด Smart App Control อยู่ ไม่ต้องปิดมัน เล่นบนหน้านี้แทนได้'],
+  th:{get:'ดาวน์โหลด',close:'ปิด',app:'ตัวละครจะเดินได้ทั้งหน้าจอ อยู่เหนือทุกหน้าต่าง ตอนนี้เป็นรุ่นทดลอง ใช้ฟรี และยังไม่ได้เซ็นด้วยใบรับรองแบบเสียเงิน เครื่องจึงเตือนตอนเปิดครั้งแรก',
+    steps:'ขั้นตอนครั้งแรก',macT:'แอปบน Mac',mac:['ลาก Cursor Pets ลง Applications แล้วเปิด จากนั้นปิดคำเตือน','ไปที่ System Settings → Privacy & Security เลื่อนลงแล้วกด Open Anyway','ถ้าอยากให้ตอบสนองตอนคลิกและเลื่อน กด “อนุญาตให้รู้จังหวะคลิก” แล้วเปิดสวิตช์ Cursor Pets ใน Accessibility ถ้าไม่เปิดก็ยังตามเมาส์ได้'],
+    winT:'แอปบน Windows',win:['ถ้าขึ้นคำเตือนสีฟ้า กด More info → Run anyway','ถ้าถูกบล็อกโดยไม่มีปุ่มให้ไปต่อ แปลว่าเครื่องเปิด Smart App Control อยู่ ไม่ต้องปิดมัน ใช้ Extension แทนได้'],
+    extT:'Extension ใน Chrome หรือ Edge',ext:['แตกไฟล์ zip แล้วเก็บโฟลเดอร์ไว้ในที่ที่จะไม่ลบ','เปิด chrome://extensions (ใน Edge คือ edge://extensions) แล้วเปิด Developer mode','กด Load unpacked แล้วเลือกโฟลเดอร์ cursor-pets-extension','โหลดหน้าเว็บที่เปิดค้างไว้ใหม่ แล้วเลือกตัวละครจากไอคอนของ Extension'],
     safe:'แอปใช้แค่เมาส์ ไม่สนใจคีย์บอร์ด และไม่ส่งข้อมูลไปไหน เปลี่ยนตัวหรือปิดแอปได้ที่ไอคอนแมวบนแถบเมนูหรือมุมขวาล่าง',all:'ดูทุกรุ่น',
-    files:{arm64:['Mac ชิป Apple','M1 ขึ้นไป, macOS 13+'],x64:['Mac ชิป Intel','macOS 13+'],win:['Windows','64-bit']},
+    files:{arm64:['Mac ชิป Apple','M1 ขึ้นไป, macOS 13+'],x64:['Mac ชิป Intel','macOS 13+'],win:['Windows','64-bit'],ext:['Chrome หรือ Edge','Extension ใช้บนหน้าเว็บ']},
     title:'เลือกว่าให้อะไรตามเมาส์',size:'ขนาด',dark:'พื้นมืด',bait:'เมาส์ประจำตัว',other:'English',pets:'ตัวที่ตามเมาส์',
     quad:'ขยับเมาส์แล้วมันจะวิ่งตาม คลิกใกล้ ๆ ให้ยื่นอุ้งเท้า คลิกไกลให้กระโดด เลื่อนล้อให้กลิ้ง ลากเพื่ออุ้ม เขย่าให้มึน ปล่อยไว้เฉย ๆ เดี๋ยวก็หลับ',
     snake:'เลื้อยตามรอยหัวตัวเองเป๊ะ คลิกให้ฉก เลื่อนล้อแล้วมันจะงับหางกลิ้งเป็นวง ลากเพื่อหิ้ว แล้วลองปล่อยดู',
@@ -124,11 +129,11 @@ const pilot=createPilot($('stage'),{size:()=>({w:innerWidth,h:innerHeight}),scal
 for(const id in PETS){const b=document.createElement('button'),c=document.createElement('canvas'),s=document.createElement('span');c.width=c.height=58*Math.min(3,Math.ceil(devicePixelRatio||1));b.dataset.pet=id;b.append(c,s);b.onclick=()=>pick(id);$('pets').append(b);portrait(c,id,{fit:1.05})}
 function pick(id){pilot.setPet(id);keep.set('pet',id);history.replaceState(null,'','#'+id);bait();words()}
 const bait=()=>{document.documentElement.classList.toggle('bait',$('bait').checked);document.documentElement.style.setProperty('--bait',pointerCss(pilot.pet))};
-const APP='https://github.com/thiraphat-ps-dev/cursor-pets/releases/download/app-v0.1.0/Cursor-Pets-',FILES={arm64:'mac-arm64.dmg',x64:'mac-x64.dmg',win:'windows-setup.exe'};
+const APP='https://github.com/thiraphat-ps-dev/cursor-pets/releases/download/app-v0.1.0/Cursor-Pets-',FILES={arm64:'mac-arm64.dmg',x64:'mac-x64.dmg',win:'windows-setup.exe',ext:'cursor-pets-extension.zip'};
 const os=/Android|iPhone|iPad/.test(navigator.userAgent)||navigator.maxTouchPoints>1&&/Mac/.test(navigator.platform)?'':/Mac/.test(navigator.platform)?'mac':/Win/.test(navigator.platform)?'win':'';
 function appWords(T){
-  const list=(id,l)=>$(id).replaceChildren(...l.map(x=>{const e=document.createElement('li');e.textContent=x;return e}));list('mac',T.mac);list('win',T.win);$('close').setAttribute('aria-label',T.close);
-  $('files').replaceChildren(...Object.keys(FILES).map(k=>{const a=document.createElement('a'),s=document.createElement('small');a.href=APP+FILES[k];a.textContent=T.files[k][0];s.textContent=T.files[k][1];a.append(s);if(os&&(k==='win')===(os==='win'))a.className='mine';return a}));
+  const list=(id,l)=>$(id).replaceChildren(...l.map(x=>{const e=document.createElement('li');e.textContent=x;return e}));list('mac',T.mac);list('win',T.win);list('ext',T.ext);$('close').setAttribute('aria-label',T.close);
+  $('files').replaceChildren(...Object.keys(FILES).map(k=>{const a=document.createElement('a'),s=document.createElement('small');a.href=k==='ext'?FILES[k]:APP+FILES[k];a.textContent=T.files[k][0];s.textContent=T.files[k][1];a.append(s);if(k==='win'?os==='win':k!=='ext'&&os==='mac')a.className='mine';return a}));
 }
 function words(){
   const T=TEXT[lang],id=pilot.pet;document.documentElement.lang=lang;document.title='Cursor Pets · '+T.title;$('lang').textContent=T.other;$('lang').lang=lang==='th'?'en':'th';$('pets').setAttribute('aria-label',T.pets);
@@ -138,6 +143,7 @@ function words(){
 }
 if(keep.get('bait')==='0')$('bait').checked=false;
 bait();words();
+if(os)$('d'+os).open=true;
 $('bait').onchange=e=>{keep.set('bait',e.target.checked?'1':'0');bait()};
 $('lang').onclick=()=>{lang=lang==='th'?'en':'th';keep.set('lang',lang);words()};
 $('get').onclick=()=>{pilot.release(true);$('app').showModal()};

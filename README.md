@@ -26,7 +26,7 @@ Each one has its own pointer to chase, such as a fish for the cat. A switch brin
 
 ## Browser extension
 
-`extension/` puts the same pets on any web page in Chrome or Edge. It is not in a store yet. To try it, open `chrome://extensions`, turn on Developer mode, choose **Load unpacked** and pick that folder. It asks to run on every site so the pet can walk there. It reads pointer movement, clicks and scrolling only, and sends nothing anywhere. The themed pointers are on the web page only.
+`extension/` puts the same pets on any web page in Chrome or Edge. It is not in a store. Download it from the web page, unzip it, open `chrome://extensions`, turn on Developer mode, choose **Load unpacked** and pick the folder. It asks to run on every site so the pet can walk there. It reads pointer movement, clicks and scrolling only, and sends nothing anywhere. Links and text boxes keep their usual pointers. You can switch it off for a single site.
 
 ## Desktop app (test version)
 

@@ -1,5 +1,5 @@
 'use strict';
-const DEFAULTS={on:true,pet:'cat',scale:1.5,leap:true,drag:true,wheel:true,shake:true,off:[]};
+const DEFAULTS={on:true,pet:'cat',scale:1.5,leap:true,drag:true,wheel:true,shake:true,bait:true,off:[]};
 const $=i=>document.getElementById(i),T=(k,...a)=>chrome.i18n.getMessage(k,a);
 document.documentElement.lang=chrome.i18n.getUILanguage();
 document.querySelectorAll('[data-t]').forEach(e=>e.textContent=T(e.dataset.t));
@@ -12,9 +12,9 @@ $('on').setAttribute('aria-label',T('name'));
   const host=await chrome.tabs.sendMessage(tab.id,{ask:'host'}).catch(()=>null);
   if(host===null){$('note').hidden=false;$('note').textContent=T('cannot')}
   $('siteRow').hidden=!host;if(host)$('siteText').textContent=T('site',host);
-  const sync=()=>{$('on').checked=conf.on;$('body').disabled=!conf.on;$('scale').value=conf.scale;$('pet').value=conf.pet;$('acts').replaceChildren(...PETS[conf.pet].acts.map(([n,en,th])=>{const b=document.createElement('button');b.textContent=TH?th:en;b.onclick=()=>chrome.tabs.sendMessage(tab.id,{act:n}).catch(()=>{});return b}));$('site').checked=!conf.off.includes(host);for(const k of['leap','drag','wheel','shake'])$(k).checked=conf[k]};
+  const sync=()=>{$('on').checked=conf.on;$('body').disabled=!conf.on;$('scale').value=conf.scale;$('pet').value=conf.pet;$('acts').replaceChildren(...PETS[conf.pet].acts.map(([n,en,th])=>{const b=document.createElement('button');b.textContent=TH?th:en;b.onclick=()=>chrome.tabs.sendMessage(tab.id,{act:n}).catch(()=>{});return b}));$('site').checked=!conf.off.includes(host);for(const k of['bait','leap','drag','wheel','shake'])$(k).checked=conf[k]};
   sync();
-  for(const k of['on','leap','drag','wheel','shake'])$(k).onchange=e=>{save({[k]:e.target.checked});sync()};
+  for(const k of['on','bait','leap','drag','wheel','shake'])$(k).onchange=e=>{save({[k]:e.target.checked});sync()};
   $('pet').onchange=e=>{save({pet:e.target.value});sync()};
   $('scale').oninput=e=>save({scale:+e.target.value});
   $('site').onchange=e=>save({off:e.target.checked?conf.off.filter(h=>h!==host):[...conf.off,host]});
