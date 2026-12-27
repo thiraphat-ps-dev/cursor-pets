@@ -1,0 +1,87 @@
+/* ---------- pilot: turns pointer events into pet behaviour, on any host ----------
+   The host gives a canvas and a size, then reports the pointer. All positions are CSS pixels.
+   The canvas is a small box moved with a transform, so a large screen costs nothing. */
+function createPilot(canvas,{size,scale=2,hidden=false,pet='cat'}){
+  const g=canvas.getContext('2d'),opts={click:true,leap:true,drag:true,wheel:true,shake:true};
+  const at=(x,y)=>[x/scale,y/(S*scale)];
+  const z=size();let id=PETS[pet]?pet:'cat',cat=PETS[id].make(...at(z.w*.55,z.h*.55));
+  const m={sx:z.w*.55+40,sy:z.h*.55+30,x:0,y:0,vx:0,speed:0,moved:false},last={x:m.sx,y:m.sy};
+  let down=null,flips=[],dir=0,ext=0,shown=!hidden,raf=0,prev=0,bw=0,ratio=0,skip=0;
+  canvas.style.cssText+=';position:fixed;left:0;top:0;right:auto;bottom:auto;margin:0;pointer-events:none;will-change:transform;display:'+(shown?'block':'none');
+
+  const show=v=>{if(v!==shown){shown=v;canvas.style.display=v?'block':'none'}};
+  // walk in from the nearest side edge
+  const enter=(x,y)=>{const {w,h}=size(),left=x<w/2,p=at(left?-60:w+60,clamp(y+30,0,h));
+    cat.enter(p[0],p[1],left?0:Math.PI);down=null;flips=[];
+    m.sx=last.x=x;m.sy=last.y=y;show(true)};
+  const move=(x,y)=>{
+    if(!shown){enter(x,y);return}
+    const dx=x-m.sx;m.sx=x;m.sy=y;
+    if(dx){const d=Math.sign(dx);if(d!==dir){const n=performance.now();if(ext>50)flips.push(n);flips=flips.filter(t=>n-t<900);dir=d;ext=0;
+      if(opts.shake&&flips.length>=6&&!down&&cat.canShake&&!cat.on(m)){flips=[];cat.act('dizzy',m)}}ext+=Math.abs(dx)}
+    if(opts.drag&&down&&!down.hang&&Math.hypot(x-down.x,y-down.y)>10&&performance.now()-down.t>90&&cat.canGrab){down.hang=true;cat.grab()}
+  };
+  const press=(x,y)=>{if(!shown)return;m.sx=x;m.sy=y;down={x,y,t:performance.now()}};
+  const release=cancelled=>{if(!down)return;const d=down;down=null;
+    if(cat.mode==='hang'){cat.drop(at(0,size().h)[1]);return}
+    if(!cancelled&&!d.hang&&opts.click&&Math.hypot(m.sx-d.x,m.sy-d.y)<10){const p=at(m.sx,m.sy);m.x=p[0];m.y=p[1];
+      if(cat.near(m))cat.act('swat',m);else if(opts.leap)cat.act('leap',m)}};
+  const wheel=dy=>{if(shown&&opts.wheel&&(Math.abs(dy)>14||cat.mode==='roll'))cat.spin(clamp(dy*.06,-7,7))};
+
+  const tick=dt=>{
+    const {w,h}=size(),p=at(m.sx,m.sy),dx=m.sx-last.x,dy=m.sy-last.y;last.x=m.sx;last.y=m.sy;
+    m.x=p[0];m.y=p[1];m.moved=Math.hypot(dx,dy)>.5;m.vx=lerp(m.vx,dx/dt/scale,.35);m.speed=lerp(m.speed,Math.hypot(dx,dy)/dt,.3);
+    const n=Math.ceil(dt/.0101);for(let i=0;i<n;i++)cat.update(dt/n,m);
+    const tx=clamp(cat.x,cat.mode==='roll'?0:-60,w/scale+(cat.mode==='roll'?0:60)),ty=cat.mode==='hang'?cat.y:clamp(cat.y,0,h/scale/S);
+    if(tx!==cat.x||ty!==cat.y)cat.shift(tx-cat.x,ty-cat.y);
+  };
+  const paint=()=>{const{w:BOX_W,h:BOX_H,up:BOX_UP}=cat.box;
+    const r=Math.min(devicePixelRatio||1,3);
+    if(ratio!==r||bw!==scale){ratio=r;bw=scale;canvas.width=Math.ceil(BOX_W*scale*r);canvas.height=Math.ceil(BOX_H*scale*r);canvas.style.width=canvas.width/r+'px';canvas.style.height=canvas.height/r+'px'}
+    const ox=Math.round((cat.x-BOX_W/2)*scale*r)/r,oy=Math.round((cat.y*S-BOX_UP)*scale*r)/r;
+    g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,canvas.width,canvas.height);
+    g.setTransform(r*scale,0,0,r*scale,-ox*r,-oy*r);cat.draw(g);
+    canvas.style.transform=`translate(${ox}px,${oy}px)`;
+  };
+  const frame=now=>{raf=requestAnimationFrame(frame);if(!shown){prev=now;return}
+    // a sleeping cat only breathes: a third of the frames is plenty
+    if(cat.calm&&!m.moved&&m.sx===last.x&&m.sy===last.y&&(skip=(skip+1)%3))return;
+    const dt=clamp((now-prev)/1000,.001,.05);prev=now;tick(dt);paint()};
+  return{get cat(){return cat},get pet(){return id},m,opts,tick,paint,move,press,release,wheel,enter,
+    act:n=>shown&&cat.act(n,m),
+    setScale(n){const k=scale/n;scale=n;cat.shift(cat.x*(k-1),cat.y*(k-1))},
+    setPet(n){if(!PETS[n]||n===id)return;const o=cat;id=n;bw=0;down=null;cat=PETS[n].make(o.x,o.y);
+      for(let i=0;i<9;i++){const a=i/9*TAU;cat.fx.push(fxAt('dust',o.x,o.y,9,.5,{vx:Math.cos(a)*34,vy:Math.sin(a)*34,vz:8,r:3}))}},
+    hide(){show(false);down=null;if(cat.mode==='hang')cat.drop(at(0,size().h)[1])},
+    isShown:()=>shown,
+    start(){if(!raf){prev=performance.now();raf=requestAnimationFrame(frame)}},
+    stop(){cancelAnimationFrame(raf);raf=0}};
+}
+/* a still picture of one pet, for menus and icons */
+function portrait(canvas,id,{fit=1,seed=1}={}){
+  const g=canvas.getContext('2d'),n=canvas.width,q=PETS[id].make(0,0),m={x:0,y:0,vx:0,speed:0,moved:true};q.t=seed;q.earT=[0,0];
+  if(q instanceof Blade){q.a=-.8;q.h=-999;q.roll=.2;const u=n/(74*fit);q.X=q.Y=0;const a=q.a;q.tas.forEach((p,i)=>{p.x=p.px=-Math.cos(a)*17;p.y=p.py=-Math.sin(a)*17+i*2.2});g.setTransform(u,0,0,u,n/2-u*11,n/2+u*13);q.draw(g);return}
+  if(q instanceof Chain){const fly=q.K.fly;q.lookA=1.2;
+    if(id==='koi'){for(let i=0;i<150;i++){m.x=q.x+Math.cos(.55)*90;m.y=q.y+Math.sin(.55)*90;q.update(1/90,m)}}
+    else{q.c=[0,0];q.side=1;q.mode='coil';for(let i=0;i<260;i++){m.x=q.c[0]+9;m.y=q.c[1]+24;q.idle=0;q.blinkT=0;q.blink=9;q.tongue=.3;q.update(1/90,m)}}
+  }else{for(let i=0;i<130;i++){q.hold=true;q.th=1.05;q.mode='sit';q.idle=0;q.blink=9;q.blinkT=0;m.x=q.x+Math.cos(1.2)*33;m.y=q.y+Math.sin(1.2)*33;q.update(1/90,m);q.earT=[0,0]}q.th=1.05}
+  q.fx=[];
+  // measure on a scratch canvas, then fill the frame
+  const t=document.createElement('canvas');t.width=t.height=260;const s=t.getContext('2d',{willReadFrequently:true});s.setTransform(1,0,0,1,130-q.x,150-q.y*S);q.draw(s);
+  const d=s.getImageData(0,0,260,260).data;let x0=260,x1=0,y0=260,y1=0;for(let y=0;y<260;y++)for(let x=0;x<260;x++)if(d[(y*260+x)*4+3]>90){x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)}
+  const u=n/(Math.max(x1-x0,y1-y0)*fit+6);g.setTransform(u,0,0,u,n/2-u*((x0+x1)/2-130+q.x),n/2-u*((y0+y1)/2-150+q.y*S));q.draw(g);
+}
+/* pointers: each pet has something of its own to chase. 32 px, the exact spot is the centre. */
+const target=c=>`<g fill='none' stroke-linecap='round'><g stroke='#fff' stroke-width='5'><circle cx='16' cy='16' r='8'/><path d='M16 3v6M16 23v6M3 16h6M23 16h6'/></g><g stroke='${c}' stroke-width='2.4'><circle cx='16' cy='16' r='8'/><path d='M16 3v6M16 23v6M3 16h6M23 16h6'/></g></g><circle cx='16' cy='16' r='2.6' fill='${c}' stroke='#fff'/>`;
+const outlined=(shape,rest='')=>`<g stroke-linejoin='round' stroke-linecap='round'><g fill='#fff' stroke='#fff' stroke-width='5.5'>${shape}</g><g stroke='${LINE}' stroke-width='2'>${shape}</g>${rest}</g>`;
+const BAIT={
+  cat:outlined("<path fill='#6fb7dc' d='M4 16C8 8 17 7 23 15l6-5c-1 4-1 8 0 12l-6-5C17 25 8 24 4 16z'/>",`<path d='M13 11.500c1.600 3 1.600 6 0 9M17.500 13.500v5' fill='none' stroke='#33779c' stroke-width='1.500'/><circle cx='8.800' cy='14.800' r='1.300' fill='${LINE}'/>`),
+  dog:outlined("<path fill='#fff3dc' d='M9.500 19.500 19.500 9.500C18 5.500 23 3.500 24.500 7.500 28.500 9 26.500 14 22.500 12.500L12.500 22.500C14 26.500 9 28.500 7.500 24.500 3.500 23 5.500 18 9.500 19.500z'/>"),
+  snake:outlined("<path fill='#fbeecb' d='M16 4c5 0 9 8 9 14a9 9 0 0 1-18 0C7 12 11 4 16 4z'/>","<g fill='#c99a5b'><circle cx='13' cy='12' r='1.300'/><circle cx='19.500' cy='15' r='1.600'/><circle cx='12.500' cy='19' r='1.500'/><circle cx='18' cy='22.500' r='1.200'/></g>"),
+  dragon:outlined("<path fill='#f59a35' d='M16 28C8 28 5 22 6 17c1-4 4-5 4-10 3 1 5 3 5.500 6C17 10 17 6 15.500 3 22 5 27 12 26 19c-.800 5-4.500 9-10 9z'/>","<circle cx='16' cy='18.500' r='6' fill='#fdf3d0' stroke='#d8402f' stroke-width='1.600'/><circle cx='14' cy='16.500' r='1.600' fill='#fff'/>"),
+  koi:outlined("<circle cx='16' cy='16' r='5' fill='#c98a4b'/><circle cx='7' cy='21' r='2.800' fill='#c98a4b'/><circle cx='24.500' cy='10' r='2.800' fill='#c98a4b'/>","<circle cx='14.500' cy='14.500' r='1.400' fill='#f0c896'/>"),
+  jian:target('#1f7f7a'),dao:target('#c8412f')
+};
+const pointerCss=id=>`url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='32' height='32'>${BAIT[id]}</svg>`)}") 16 16, auto`;
+root.CursorPets={PETS,createPilot,portrait,pointerCss,TAU,S,C};
+})(globalThis);

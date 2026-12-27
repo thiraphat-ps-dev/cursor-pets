@@ -1,0 +1,8 @@
+<!DOCTYPE html><meta charset="utf-8"><style>html,body{margin:0;background:transparent;overflow:hidden}canvas{display:block;width:100vw;height:100vh}</style><canvas id="c"></canvas>
+<script src="../extension/pets.js"></script><script>
+// Source for the app icons: open at 16 to 512 px square with a transparent background.
+const n=innerWidth*devicePixelRatio,c=document.getElementById('c');c.width=c.height=n;const cat=CursorPets.PETS.cat.make(0,0);cat.th=Math.PI/2;cat.hold=true;
+for(let i=0;i<120;i++){cat.blink=9;cat.earT=[0,0];cat.th=Math.PI/2;cat.mode='sit';cat.idle=0;cat.groomT=0;cat.update(1/90,{x:0,y:33,vx:0,speed:0,moved:true})}
+cat.th=Math.PI/2;cat.fx=[];const g=c.getContext('2d'),k=n/36;cat.draw(g);const h=cat.headPos;
+g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,n,n);g.setTransform(k,0,0,k,n/2-h[0]*k,n/2-(h[1]*CursorPets.S-h[2]*Math.cos(.72)-1.5)*k);cat.draw(g);
+</script>

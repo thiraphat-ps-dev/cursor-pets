@@ -1,0 +1,385 @@
+/* One target pose per behaviour. Feet: front-left, front-right, back-left, back-right.
+   w = how much a foot follows the pose instead of staying planted on the ground. */
+const BASE={hipZ:12.6,chZ:13.2,len:7.8,bend:0,roll:0,hF:7.6,hZ:8.6,hyaw:0,hpitch:0,hroll:0,
+  tailP:.95,tailC:.05,tailY:0,sway:.10,open:1,happy:0,pupil:.45,ear:0,w:[0,0,0,0],
+  f:[[8,-3.6,0],[8,3.6,0],[-8,-3.9,0],[-8,3.9,0]]};
+const pose=o=>({...BASE,...o});
+const POSES={
+  follow:pose({}),
+  sit:pose({hipZ:7.6,chZ:14.2,len:4.6,hF:3.4,hZ:10.6,tailP:-.15,tailC:.02,tailY:.3,sway:.05,w:[1,1,1,1],
+    f:[[6.6,-2.7,0],[6.6,2.7,0],[2.2,-6.6,0],[2.2,6.6,0]]}),
+  sleep:pose({hipZ:6.9,chZ:6.4,len:7,bend:1.75,hF:7,hZ:1.6,hpitch:-.12,hroll:.22,tailP:-.35,tailC:.05,tailY:-.27,sway:.012,open:0,ear:.25,w:[1,1,1,1],
+    f:[[3,11,0],[7,9,0],[-3,9,0],[-1,11,0]]}),
+  stretch:pose({hipZ:13.6,chZ:6.6,len:9.6,hF:7.5,hZ:4.6,hpitch:.28,tailP:1.35,tailC:.1,open:.0,happy:1,ear:.35,w:[1,1,1,1],
+    f:[[21,-4,0],[21,4,0],[-8.5,-4,0],[-8.5,4,0]]}),
+  crouch:pose({hipZ:10.2,chZ:7.2,len:7,hF:8,hZ:4,tailP:.1,tailC:.03,sway:.22,pupil:1,w:[1,1,1,1],
+    f:[[9.5,-4,0],[9.5,4,0],[-4.5,-5,0],[-4.5,5,0]]}),
+  leap:pose({hipZ:12,chZ:14,len:10,hF:8.5,hZ:5.5,tailP:.25,tailC:-.02,sway:.03,pupil:1,ear:.3,w:[1,1,1,1],
+    f:[[21,-3.4,9],[21,3.4,11],[-19,-3.6,5],[-19,3.6,4]]}),
+  roll:pose({hipZ:7.6,chZ:7.6,len:6,hF:7.4,hZ:2.2,hpitch:-.2,tailP:.1,tailC:.06,tailY:.24,open:0,happy:1,w:[1,1,1,1],
+    f:[[8,-3.4,-1.5],[8,3.4,-1.5],[-1.5,-4,-2.5],[-1.5,4,-2.5]]}),
+  hang:pose({hipZ:9.5,chZ:23.5,len:1.6,hF:4,hZ:7.6,hpitch:.18,tailP:-1.0,tailC:.12,sway:.16,pupil:.95,ear:.2,w:[1,1,1,1],
+    f:[[6.5,-2.4,44],[6.5,2.4,44],[3.5,-4.6,-3],[3.5,4.6,-1.5]]}),
+  dizzy:pose({hipZ:7.6,chZ:14,len:4.6,hF:3.4,hZ:10.4,tailP:0,tailY:.14,sway:.05,ear:.6,w:[1,1,1,1],
+    f:[[6.6,-4.2,0],[6.6,4.2,0],[3,-7,0],[3,7,0]]}),
+  fall:pose({hipZ:7.4,chZ:7.2,len:8.4,roll:1.42,hF:8.4,hZ:1.5,tailP:0,tailC:.02,tailY:.1,sway:.03,ear:.6,w:[1,1,1,1],
+    f:[[12,-3.6,-3.5],[9,3.6,-3.5],[-12,-3.8,-3.5],[-9,3.8,-3.5]]})
+};
+const NUM=Object.keys(BASE).filter(k=>typeof BASE[k]==='number');
+
+class Quad{
+  constructor(x,y,K=CAT){
+    this.K=K;this.box={w:170,h:170,up:105};
+    this.x=x;this.y=y;this.alt=0;this.th=1.1;this.v=0;this.yawRate=0;this.phase=0;this.t=Math.random()*9;
+    this.P=JSON.parse(JSON.stringify(K.poses.sit));
+    this.mode='sit';this.mt=0;this.idle=0;this.side=1;
+    this.legs=[0,1,2,3].map(i=>{const h=this.home(i);return{x:h[0],y:h[1],z:0,st:-1,sx:0,sy:0}});
+    this.sw=null;this.groomT=0;this.nextGroom=5;this.rv=0;this.swing=0;this.swingV=0;this.pet=0;
+    this.blink=2;this.blinkT=0;this.earT=[0,0];this.fx=[];this.zz=0;this.squash=0;this.look=[0,0];
+  }
+  home(i){const f=BASE.f[i],c=Math.cos(this.th),s=Math.sin(this.th);return[this.x+c*f[0]-s*f[1],this.y+s*f[0]+c*f[1]]}
+  set(m){if(this.mode!==m){this.mode=m;this.mt=0}}
+  ground(){return this.mode==='follow'||this.mode==='sit'}
+  act(n,m){
+    if(this.mode==='hang')return;
+    if(n==='swat'){if(this.ground())this.startSwat(m);else if(this.mode==='sleep')this.set('stretch')}
+    else if(n==='leap'){if(this.ground()||this.mode==='sleep'){this.goal=null;this.set('crouch')}}
+    else if(n==='roll')this.spin(9*(Math.cos(this.th)>0?1:-1));
+    else if(n==='groom'){this.set('sit');this.groomT=3}
+    else if(n==='sleep'){this.set('sleep');this.idle=30;this.sleepAt=[m.x,m.y]}
+    else if(n==='dizzy'){if(this.mode!=='fall')this.set('dizzy')}
+    else this.set(n);
+  }
+  startSwat(m){
+    const a=wrap(Math.atan2(m.y-this.y,m.x-this.x)-this.th);
+    this.groomT=0;this.sw={t:0,i:a>=0?1:0};this.idle=0;
+  }
+  spin(k){
+    if(['hang','leap','crouch','fall','dizzy'].includes(this.mode))return;
+    this.set('roll');this.rv=clamp(this.rv+k,-15,15);this.idle=0;
+  }
+  puff(n,x,y){for(let i=0;i<n;i++){const a=Math.random()*TAU;this.fx.push({k:'dust',x,y,z:1,vx:Math.cos(a)*22,vy:Math.sin(a)*22,vz:9,t:0,life:.45,r:1.6+Math.random()*1.6})}}
+
+  update(dt,m){
+    this.t+=dt;this.mt+=dt;
+    const P=this.P,dx=m.x-this.x,dy=m.y-this.y,dist=Math.hypot(dx,dy)||1,aim=Math.atan2(dy,dx);
+    if(m.moved)this.idle=0;else this.idle+=dt;
+    const oldTh=this.th;let rate=9,want=0,turn=0;
+    const turnTo=(a,k)=>{turn=clamp(wrap(a-this.th)*k,-8,8)};
+
+    switch(this.mode){
+      case 'sit':
+        if(dist>46){this.set('follow');this.groomT=0;break}
+        this.v*=Math.exp(-dt*14);
+        // settle to a three-quarter view so the face stays visible
+        if(this.mt>.15&&!this.sw&&!this.hold)turnTo(clamp(Math.abs(wrap(aim-Math.PI/2)),0,.95)*Math.sign(wrap(aim-Math.PI/2)||1)+Math.PI/2,2.2);
+        if(this.groomT>0)this.groomT-=dt;
+        else if(this.idle>this.nextGroom){this.groomT=2.8;this.nextGroom=99}
+        if(this.idle>11&&this.groomT<=0){this.set('sleep');this.sleepAt=[m.x,m.y]}
+        if(this.idle<.1)this.nextGroom=3.5+Math.random()*2;
+        break;
+      case 'follow':{
+        const gap=dist-29;
+        want=gap>0?clamp(gap*4.2,0,270):0;if(want<9&&gap<9)want=0;
+        const err=wrap(aim-this.th);
+        if(want>0||Math.abs(err)>1.3)turnTo(aim,9);
+        want*=Math.max(.06,Math.cos(clamp(err*1.15,-1.57,1.57)));
+        const was=this.v;this.v+=clamp(want-this.v,-900*dt,420*dt);
+        if(was>150&&want<110&&Math.random()<dt*22)this.puff(1,this.legs[2].x,this.legs[2].y);
+        if(this.v<3&&this.mt>.5&&(this.still=(this.still||0)+dt)>.55){this.still=0;this.set('sit')}
+        if(this.v>=3)this.still=0;
+        break}
+      case 'sleep':{
+        rate=3.4;this.v=0;this.side=Math.cos(this.th)>=0?1:-1;
+        turnTo(this.side>0?-.1:Math.PI+.1,1.6);
+        this.zz-=dt;if(this.zz<0&&this.mt>1.6){this.zz=1.25;const h=this.headPos||[this.x,this.y,8];this.fx.push({k:'z',x:h[0]+4,y:h[1],z:h[2]+9,vx:5,vy:0,vz:9,t:0,life:2.4,r:1})}
+        const sa=this.sleepAt||[m.x,m.y];
+        if(this.mt>.8&&dist>50&&Math.hypot(m.x-sa[0],m.y-sa[1])>25)this.set('stretch');
+        break}
+      case 'stretch':this.v=0;rate=7;if(this.mt>1.25)this.set(dist>46?'follow':'sit');break;
+      case 'crouch':
+        this.v*=Math.exp(-dt*18);turnTo(aim,12);rate=14;
+        if(this.mt>.42){
+          const d=clamp(dist-20,14,190),a=dist>34?aim:this.th;
+          this.lp={x0:this.x,y0:this.y,x1:this.x+Math.cos(a)*d,y1:this.y+Math.sin(a)*d,T:.32+d*.0016,h:12+d*.11};
+          this.th=a;this.set('leap')}
+        break;
+      case 'leap':{
+        rate=17;const l=this.lp,u=clamp(this.mt/l.T,0,1);
+        this.x=lerp(l.x0,l.x1,u);this.y=lerp(l.y0,l.y1,u);this.alt=4*l.h*u*(1-u);
+        if(u>=1){this.alt=0;this.squash=1;this.puff(6,this.x,this.y);this.plant();this.set('follow');this.startSwat(m)}
+        break}
+      case 'roll':{
+        rate=13;this.v=0;
+        if(Math.abs(this.rv)>5.5)this.rv*=Math.exp(-dt*1.5);
+        const before=P.roll;P.roll+=this.rv*dt;
+        this.x-=Math.sin(this.th)*this.rv*dt*7;this.y+=Math.cos(this.th)*this.rv*dt*7;
+        if(Math.abs(this.rv)<=5.6&&this.mt>.35&&Math.floor(before/TAU)!==Math.floor(P.roll/TAU)){
+          P.roll=0;this.rv=0;this.plant();this.set('follow')}
+        break}
+      case 'hang':{
+        rate=15;this.v=0;turnTo(Math.PI/2+clamp(-this.swing*1.5,-.7,.7)+.35,6);
+        this.swingV+=(-this.swing*70-this.swingV*3.2-(m.vx||0)*.11)*dt;this.swingV=clamp(this.swingV,-9,9);
+        this.swing=clamp(this.swing+this.swingV*dt,-1.25,1.25);
+        const c=Math.cos(this.th),s=Math.sin(this.th),k=1-Math.exp(-dt*(10+this.mt*60));
+        this.alt=lerp(this.alt,9,k);
+        this.x=lerp(this.x,m.x-c*6.5,k);this.y=lerp(this.y,m.y+(44+9)*C/S-s*6.5,k);
+        break}
+      case 'dizzy':this.v*=Math.exp(-dt*12);turnTo(1.2,3);if(this.mt>1.5)this.set('fall');break;
+      case 'fall':this.v=0;rate=8;turnTo(Math.cos(this.th)>=0?.12:-.12+Math.PI,2);if(this.mt>2.3){this.set('follow');this.plant()}break;
+    }
+    if(this.mode!=='hang'){this.swing*=Math.exp(-dt*10);this.swingV=0;
+      if(this.mode!=='leap'&&this.alt>0){this.fallV=(this.fallV||0)+620*dt;this.alt-=this.fallV*dt;if(this.alt<=0){this.alt=0;this.fallV=0;this.squash=1;this.puff(5,this.x,this.y);this.plant()}}
+    }else this.fallV=0;
+
+    this.th=wrap(this.th+turn*dt);
+    this.yawRate=lerp(this.yawRate,wrap(this.th-oldTh)/dt,1-Math.exp(-dt*12));
+    if(this.mode==='follow'||this.mode==='sit'){this.x+=Math.cos(this.th)*this.v*dt;this.y+=Math.sin(this.th)*this.v*dt}
+    this.squash*=Math.exp(-dt*9);
+
+    // pose blending
+    const q=this.K.poses[this.mode],k=1-Math.exp(-dt*rate),run=smooth((this.v-95)/90);
+    const Q={};for(const n of NUM)Q[n]=q[n];
+    const w=q.w.slice(),f=q.f.map(a=>a.slice());
+    if(this.mode==='follow'){
+      const b=Math.sin(this.phase*TAU);
+      Q.bend=clamp(this.yawRate*.1,-.6,.6);
+      Q.tailP=lerp(q.tailP,this.K.runTail,run);Q.hF+=run*2;Q.hZ-=run*3.4;Q.ear=run*.35;
+      Q.hipZ+=run*b*2.6;Q.chZ-=run*b*2.6;Q.len+=run*(Math.cos(this.phase*TAU)*1.6+.6);
+      Q.pupil=.45+run*.4;
+    }
+    if(this.mode==='sleep'){const br=Math.sin(this.t*1.9)*.35;Q.hipZ+=br;Q.chZ+=br;Q.bend*=this.side;Q.tailY*=this.side;Q.hroll*=this.side;for(const a of f)a[1]*=this.side}
+    if(this.mode==='crouch'&&this.mt>.1)f.forEach(a=>a[1]+=0),Q.bend=Math.sin(this.mt*38)*.22;
+    if(this.mode==='dizzy'){Q.hyaw=Math.sin(this.t*7)*.4;Q.hroll=Math.cos(this.t*7)*.35;Q.bend=Math.sin(this.t*7)*.25}
+    if(this.mode==='hang'){f[2][2]+=Math.sin(this.t*11)*2;f[3][2]-=Math.sin(this.t*11)*2}
+    if(this.mode==='fall'){f[2][0]+=Math.sin(this.t*16)*.8}
+
+    // look at the pointer
+    if(['follow','sit','crouch','hang','leap'].includes(this.mode)){
+      const lim=this.mode==='sit'?1.15:.8;
+      let ly=this.mode==='hang'?0:clamp(wrap(aim-this.th),-lim,lim);
+      let lp=this.mode==='hang'?.35:clamp(Math.atan2(4-24,dist)*.4,-.3,0)+(this.mode==='sit'?.36:.12);
+      if(dist<14&&this.mode!=='hang'){ly=0;lp=.15}
+      Q.hyaw+=ly;Q.hpitch+=lp;Q.hroll+=clamp(ly,-1,1)*.1;
+    }
+    // stroking the cat while it sits or sleeps
+    const over=dist<17&&m.speed>12&&m.speed<900&&(this.mode==='sit'||this.mode==='sleep');
+    this.pet=clamp(this.pet+(over?dt*2:-dt*.9),0,1.4);
+    if(this.pet>.6){Q.open=0;Q.happy=1;Q.hpitch=.22;Q.hroll=Math.sin(this.t*3)*.16;this.groomT=0;
+      if(Math.random()<dt*1.6){const h=this.headPos;this.fx.push({k:'heart',x:h[0]+(Math.random()-.5)*14,y:h[1],z:h[2]+9,vx:0,vy:0,vz:11,t:0,life:1.3,r:1})}}
+    if(this.groomT>0&&this.mode==='sit'&&!this.K.wash){Q.hroll=.45*Math.sin(Math.min(1,(2.9-this.groomT)*4)*1.57);Q.pupil=1}
+    else if(this.groomT>0&&this.mode==='sit'){
+      const l=Math.sin(this.t*9);w[1]=1;f[1]=[14.6,1.2,15.2+l*1.5];Q.hpitch=-.08+l*.12;Q.hyaw=.12;Q.hroll=.12;Q.open=0;Q.happy=0;
+    }
+    for(const n of NUM){if(n==='roll'&&this.mode==='roll')continue;P[n]+=(Q[n]-P[n])*k}
+    for(let i=0;i<4;i++){P.w[i]+=(w[i]-P.w[i])*k;for(let j=0;j<3;j++)P.f[i][j]+=(f[i][j]-P.f[i][j])*k}
+
+    // swat overlay: raise, slap, return
+    if(this.sw){
+      const s=this.sw;s.t+=dt;const T=.42,u=s.t/T,i=s.i,sg=i?1:-1;
+      const a=clamp(wrap(aim-this.th),-1,1),r=clamp(dist-6,13,22);
+      const up=[11,sg*5.5,20],hit=[Math.cos(a)*r+3,Math.sin(a)*r,1.5];
+      const p=u<.38?up:hit,kk=1-Math.exp(-dt*(u<.38?26:44));
+      if(u<.78){P.w[i]+=(1-P.w[i])*kk;for(let j=0;j<3;j++)P.f[i][j]+=(p[j]-P.f[i][j])*kk}
+      if(u>.5&&!s.hit){s.hit=1;this.fx.push({k:'pow',x:m.x,y:m.y,z:0,vx:0,vy:0,vz:0,t:0,life:.28,r:1})}
+      if(u>=1)this.sw=null;
+    }
+    this.stepLegs(dt);
+
+    // blink and ears
+    this.blink-=dt;if(this.blink<0){this.blink=1.8+Math.random()*3.5;this.blinkT=.16}
+    this.blinkT=Math.max(0,this.blinkT-dt);
+    for(let i=0;i<2;i++){this.earT[i]=Math.max(0,this.earT[i]-dt);if(Math.random()<dt*.22)this.earT[i]=.3}
+    this.fx=stepFx(this.fx,dt);
+  }
+  /* ---- what the pilot needs from any pet ---- */
+  get calm(){return this.mode==='sleep'&&this.mt>2}
+  get canShake(){return this.mode!=='dizzy'&&this.mode!=='fall'}
+  get canGrab(){return!['fall','dizzy','leap'].includes(this.mode)}
+  near(m){return Math.hypot(m.x-this.x,m.y-this.y)<=62}
+  on(m){return Math.hypot(m.x-this.x,m.y-this.y)<17}
+  shift(dx,dy){this.x+=dx;this.y+=dy;this.plant()}
+  enter(x,y,th){this.x=x;this.y=y;this.th=th;this.alt=0;this.v=0;this.sw=null;this.rv=0;this.P.roll=0;this.mode='follow';this.mt=0;this.plant()}
+  grab(){this.sw=null;this.set('hang')}
+  // let go: drop a little further down the screen, starting from exactly where it hung
+  drop(maxY){if(this.mode!=='hang')return;const k=Math.max(0,Math.min(14,(maxY-this.y)*S/C));this.alt+=k;this.y+=k*C/S;this.set('follow')}
+  plant(){this.legs.forEach((l,i)=>{const h=this.home(i);l.x=h[0];l.y=h[1];l.z=0;l.st=-1})}
+  stepLegs(dt){
+    const v=this.v,P=this.P,c=Math.cos(this.th),s=Math.sin(this.th);
+    // walk, trot, gallop: stride length, share of the cycle on the ground, order of the feet
+    const g=v<48?{L:23,d:.62,o:[.25,.75,0,.5]}:v<130?{L:36,d:.5,o:[.5,0,0,.5]}:{L:66,d:.36,o:[.5,.6,0,.1]};
+    const dp=v*dt/g.L,moving=v>6;if(moving)this.phase=(this.phase+dp)%1;
+    const busy=this.legs.some(l=>l.st>=0);
+    this.legs.forEach((l,i)=>{
+      const h=this.home(i);
+      if(P.w[i]>.92){l.x=h[0];l.y=h[1];l.z=0;l.st=-1;return}
+      if(moving){
+        l.st=-1;const p=(this.phase+g.o[i])%1,sf=1-g.d;
+        if(p<sf){
+          const lead=g.d*g.L*.5,tx=h[0]+c*lead,ty=h[1]+s*lead,r=clamp(dp/Math.max(sf-p,.0001),0,1);
+          l.x+=(tx-l.x)*r;l.y+=(ty-l.y)*r;l.z=Math.sin(p/sf*Math.PI)*(3+Math.min(v,150)*.02);
+        }else l.z*=Math.exp(-dt*40);
+        const ex=l.x-h[0],ey=l.y-h[1],e=Math.hypot(ex,ey);if(e>15){l.x=h[0]+ex*15/e;l.y=h[1]+ey*15/e}
+      }else if(l.st>=0){
+        l.st+=dt/.15;const u=smooth(l.st);l.x=lerp(l.sx,h[0],u);l.y=lerp(l.sy,h[1],u);l.z=Math.sin(Math.min(l.st,1)*Math.PI)*3;
+        if(l.st>=1){l.st=-1;l.z=0}
+      }else{
+        l.z*=Math.exp(-dt*30);
+        if(!busy&&Math.hypot(l.x-h[0],l.y-h[1])>2.6&&!this.legs.some(o=>o.st>=0)){l.st=0;l.sx=l.x;l.sy=l.y}
+      }
+    });
+  }
+
+  draw(g){
+    const P=this.P,th=this.th,c=Math.cos(th),s=Math.sin(th),sq=this.squash;
+    const hipZ=P.hipZ-sq*3.5,chZ=P.chZ-sq*4.5,zc=(hipZ+chZ)/2;
+    const bob=this.mode==='follow'&&this.v>6?Math.sin(this.phase*TAU*2)*.55+smooth((this.v-130)/60)*(1.5+Math.sin(this.phase*TAU+1)*2):0;
+    const cr=Math.cos(P.roll),sr=Math.sin(P.roll),alt=this.alt;
+    const W=(a,b,z)=>{z-=zc;const b2=b*cr+z*sr,z2=-b*sr+z*cr;return[this.x+c*a-s*b2,this.y+s*a+c*b2,zc+z2+alt+bob]};
+    const hb=P.bend/2,cb=Math.cos(hb),sb=Math.sin(hb),L=P.len;
+    const mid=W(0,0,zc+.3),chest=W(L*cb,L*sb,chZ),hip=W(-L*cb,L*sb,hipZ);
+    const na=P.bend*1.1;
+    const hd=W(L*cb+Math.cos(na)*P.hF,L*sb+Math.sin(na)*P.hF,chZ+P.hZ);hd[2]=Math.max(hd[2],alt+8.4);
+    this.headPos=hd;
+    // head axes
+    const yaw=th+na+P.hyaw*Math.cos(P.roll),pi=P.hpitch,ph=P.roll+P.hroll;
+    const F=[Math.cos(yaw)*Math.cos(pi),Math.sin(yaw)*Math.cos(pi),Math.sin(pi)];
+    const r0=[-Math.sin(yaw),Math.cos(yaw),0],u0=[-Math.cos(yaw)*Math.sin(pi),-Math.sin(yaw)*Math.sin(pi),Math.cos(pi)];
+    const R=[0,1,2].map(i=>r0[i]*Math.cos(ph)-u0[i]*Math.sin(ph)),U=[0,1,2].map(i=>u0[i]*Math.cos(ph)+r0[i]*Math.sin(ph));
+    const H=(f,r,u)=>add(add(add(hd,F,f),R,r),U,u);
+    const key=p=>(p[1]-mid[1])*C+(p[2]-mid[2])*S;
+    const groups=[];
+
+    // body
+    {const p=new Path2D();cone(p,hip,7.7,mid,7.3);cone(p,mid,7.3,chest,7.1);groups.push({k:0,p,kind:'body'})}
+    // legs
+    for(let i=0;i<4;i++){
+      const front=i<2,sg=i%2?1:-1,l=this.legs[i],w=P.w[i],f=P.f[i];
+      const J=front?W(L*cb+.6-sb*sg*3.6,L*sb+cb*sg*3.6,chZ-2.2):W(-L*cb+.4+sb*sg*3.9,L*sb+cb*sg*3.9,hipZ-1.4);
+      const fw=W(f[0],f[1],f[2]+2.3);fw[2]=Math.max(fw[2],alt+2.3);
+      const pl=[l.x,l.y,l.z+2.3+alt];let foot=mix(pl,fw,w);
+      const dx=foot[0]-J[0],dy=foot[1]-J[1],dz=foot[2]-J[2],d=Math.hypot(dx,dy,dz)||1,seg=front?6.9:7.3;
+      const bend=Math.sqrt(Math.max(0,seg*seg-d*d/4)),sgn=front?-1:1;
+      // knee direction: forward or back, made perpendicular to the leg
+      let b=[c*sgn,s*sgn,front?0:.25];const dot=(b[0]*dx+b[1]*dy+b[2]*dz)/d;
+      b=[b[0]-dx/d*dot,b[1]-dy/d*dot,b[2]-dz/d*dot];const bl=Math.hypot(...b)||1;
+      const knee=[J[0]+dx/2+b[0]/bl*bend,J[1]+dy/2+b[1]/bl*bend,Math.max(alt+2.4,J[2]+dz/2+b[2]/bl*bend)];
+      const toe=add(foot,[c,s,0],w>.5&&f[2]>4?0:1.5);
+      const p=new Path2D();cone(p,J,front?3.9:5.4,knee,front?3:3.5);cone(p,knee,front?3:3.5,foot,2.6);cone(p,foot,2.7,toe,2.6);
+      const ay=(J[1]+foot[1])/2-mid[1],az=Math.max(0,foot[2]-mid[2]);
+      groups.push({k:ay*C+az*S+(foot[1]-mid[1]>0?.3:0),p,i,kind:'leg',J,foot,knee});
+    }
+    // tail
+    {const p=new Path2D();let a=th+Math.PI-hb,e=P.tailP;let q=add(hip,[Math.cos(a),Math.sin(a),0],5.2);q[2]+=2;const pts=[q];
+      for(let i=0;i<9;i++){const sl=this.K.tailSeg;a+=P.tailY+Math.sin(this.t*this.K.wag-i*this.K.wagLag)*P.sway-clamp(this.yawRate*.03,-.16,.16);e+=P.tailC+(i>5&&P.tailP>.5?-.22:0);
+        const n=[q[0]+Math.cos(a)*Math.cos(e)*sl,q[1]+Math.sin(a)*Math.cos(e)*sl,Math.max(alt+2,q[2]+Math.sin(e)*sl)];cone(p,q,this.K.tailR(i),n,this.K.tailR(i+1));q=n;pts.push(n)}
+      const m=pts[5];groups.push({k:(m[1]-mid[1])*C+Math.max(0,m[2]-mid[2])*S*.4,p,kind:'tail',a:pts[0],b:pts[3]})}
+    // head
+    {const p=new Path2D(),neck=new Path2D(),n1=mix(chest,hd,.5);cone(neck,chest,6.3,n1,5.9);
+      this.K.skull(p,hd,H);
+      const ears=[-1,1].map(sg=>{const tw=this.earT[sg<0?0:1]>0?Math.sin(this.earT[sg<0?0:1]*42)*.8:0,back=P.ear;
+        const{A,B,T,m1,m2}=this.K.ear(H,sg,back,tw),ctr=mix(mix(A,B,.5),T,.33),e=new Path2D();e.moveTo(px(A),py(A));
+        e.quadraticCurveTo(px(m1),py(m1),px(T),py(T));e.quadraticCurveTo(px(m2),py(m2),px(B),py(B));e.closePath();
+        const inn=new Path2D(),q=v=>mix(ctr,v,.58),off=v=>add(v,F,.8);[A,T,B].forEach((v,i)=>{v=off(q(v));inn[i?'lineTo':'moveTo'](px(v),py(v))});inn.closePath();
+        return{e,inn,sg,k:(ctr[1]-hd[1])*C+(ctr[2]-hd[2])*S}});
+      groups.push({k:key(hd)*(['sleep'].includes(this.mode)?0:1)+(this.mode==='sleep'?20:0),p,kind:'head',neck,ears,n1})}
+    // raised paws: behind the head while hanging, in front of the mouth while washing
+    const hk=groups[groups.length-1].k,facing=F[1]*C+F[2]*S>0;
+    for(const o of groups)if(o.kind==='leg'&&o.i<2){if(this.mode==='hang')o.k=hk-1;else if(this.K.wash&&this.groomT>0&&this.mode==='sit'&&o.i===1){o.k=hk-1;if(facing){const p=new Path2D();cone(p,add(o.foot,[0,0,1],-3),2.7,o.foot,3);groups.push({k:hk+1,p,kind:'paw'})}}}
+    groups.sort((a,b)=>a.k-b.k);
+
+    // shadow
+    {const h=clamp(1-alt/60,.35,1),sh=new Path2D();for(const[q,r]of[[hip,8],[mid,8],[chest,7.6],[hd,6.5]]){const x=q[0]+1.5,y=q[1]*S+1.2;sh.moveTo(x+r*h,y);sh.ellipse(x,y,r*h,r*S*h,0,0,TAU)}
+      for(const o of groups)if(o.kind==='leg'){const x=o.foot[0]+1,y=o.foot[1]*S+.6;sh.moveTo(x+3.4*h,y);sh.ellipse(x,y,3.4*h,2.2*h,0,0,TAU)}
+      g.fillStyle=`rgba(20,25,25,${.17*h})`;g.fill(sh)}
+
+    g.save();
+    if(Math.abs(this.swing)>.001){const ox=this.x+c*6.5,oy=(this.y+s*6.5)*S-53*C;g.translate(ox,oy);g.rotate(this.swing);g.translate(-ox,-oy)}
+    g.lineJoin=g.lineCap='round';
+    for(const[st,lw]of[['rgba(255,252,244,.8)',4.1],[this.K.col.line,2.1]]){g.strokeStyle=st;g.lineWidth=lw;
+      for(const o of groups){g.stroke(o.p);if(o.ears){g.stroke(o.neck);o.ears.forEach(e=>g.stroke(e.e))}}}
+    for(const o of groups)this['draw_'+o.kind](g,o,{H,F,R,U,hd,yaw,pitch:pi,roll:ph});
+    g.restore();
+    this.drawFx(g);
+  }
+  draw_body(g,o){g.strokeStyle=this.K.col.soft;g.lineWidth=.9;g.stroke(o.p);cel(g,o.p,this.K.col.cream,this.K.col.creamShade,-.8,-2.3)}
+  draw_leg(g,o){
+    const x0=px(o.J),y0=py(o.J),x1=px(o.foot),y1=py(o.foot);
+    const G=(a,b,m)=>{const q=g.createLinearGradient(x0,y0,x1+.01,y1+.01);q.addColorStop(0,a);q.addColorStop(m,a);q.addColorStop(Math.min(1,m+.32),b);return q};
+    g.strokeStyle=G(this.K.col.legLine0,this.K.col.legLine1,.12);g.lineWidth=1.1;g.stroke(o.p);
+    cel(g,o.p,G(this.K.col.cream,this.K.col.dark,.5),G(this.K.col.creamShade,this.K.col.darkShade,.5),-.7,-.5);
+  }
+  draw_paw(g,o){g.strokeStyle=this.K.col.soft;g.lineWidth=1;g.stroke(o.p);cel(g,o.p,this.K.col.paw,this.K.col.darkShade,-.5,-.6)}
+  draw_tail(g,o){
+    const G=(a,b)=>{const q=g.createLinearGradient(px(o.a),py(o.a),px(o.b)+.01,py(o.b)+.01);q.addColorStop(0,a);q.addColorStop(1,b);return q};
+    g.strokeStyle=this.K.col.line;g.lineWidth=.9;g.stroke(o.p);cel(g,o.p,G(...this.K.col.tail),G(...this.K.col.tailShade),-.6,-.7);
+  }
+  draw_head(g,o,h){
+    const{H,F,R,U,hd}=h,K=this.K,col=K.col,ax=headAxes(hd,h.yaw,h.pitch,h.roll);
+    cel(g,o.neck,K.neck||col.cream,K.neckShade||col.creamShade);K.collar(g,o,ax);
+    const ear=e=>{g.strokeStyle=col.line;g.lineWidth=.9;g.stroke(e.e);cel(g,e.e,col.ear||col.dark,col.earShade||col.darkShade,-.5,-.5);if(depth([0,1,2].map(i=>F[i]*.72+R[i]*e.sg*.62))>.12){g.fillStyle=col.pink;g.fill(e.inn)}};
+    const es=o.ears.slice().sort((a,b)=>a.k-b.k);
+    es.filter(e=>e.k<1).forEach(ear);
+    g.strokeStyle=col.soft;g.lineWidth=1;g.stroke(o.p);cel(g,o.p,col.cream,col.creamShade,-.8,-1.8);
+    // soft patch of the second colour, lying on the front of the face
+    const face=depth(F);
+    if(face>-.45){const q=H(...K.mask.at),k=clamp(.62+face*.45,.45,1),n=K.mask.r;
+      g.save();g.clip(o.p);g.translate(px(q),py(q));g.rotate(Math.atan2(py(F),F[0]));g.scale(k,1);const m=g.createRadialGradient(0,0,0,0,0,n);m.addColorStop(0,col.dark);m.addColorStop(.66,col.dark);m.addColorStop(1,col.darkClear);g.fillStyle=m;g.beginPath();g.arc(0,0,n,0,TAU);g.fill();g.restore()}
+    es.filter(e=>e.k>=1).forEach(ear);
+    let open=this.P.open;if(this.blinkT>0)open*=Math.abs(this.blinkT-.08)/.08;
+    for(const sg of[-1,1])ax.on(g,sg*.47,K.eyeUp||.02,9.2,()=>eye(g,{sg,t:this.t,open,happy:this.P.happy,dizzy:this.mode==='dizzy'||this.mode==='fall',pupil:this.P.pupil,look:clamp(this.P.hyaw,-.8,.8)*.35,...K.eye}));
+    K.features(g,ax,this);
+  }
+  drawFx(g){drawFx(g,this.fx);if((this.mode==='dizzy'||this.mode==='fall')&&this.headPos)stars(g,px(this.headPos),py(this.headPos)-13,this.t)}
+}
+
+const quadActs=o=>[['swat',...o.swat],['leap',...o.leap],['roll','Roll','กลิ้ง'],['groom',...o.groom],['stretch','Stretch','บิดตัว'],['dizzy','Get dizzy','มึน'],['sleep','Nap','นอน']];
+const tweak=(names,f)=>Object.fromEntries(Object.entries(POSES).map(([k,v])=>[k,names==='*'||names.includes(k)?{...v,...f(v,k)}:v]));
+
+const CAT={
+  poses:POSES,runTail:.2,wash:true,wag:2.6,wagLag:.55,tailSeg:3.1,tailR:i=>2.5-i*.06,
+  col:{cream:'#f6ead7',creamShade:'#dcc3a2',dark:'#5a3c31',darkClear:'rgba(90,60,49,0)',darkShade:'#432a23',line:LINE,soft:'rgba(120,84,60,.75)',pink:'#c98f83',paw:'#6b4a3d',
+    tail:['#b08b70','#5a3c31'],tailShade:['#93705a','#432a23'],legLine0:'rgba(120,84,60,0)',legLine1:'rgba(75,48,38,.9)'},
+  mask:{at:[6.6,0,-1.6],r:9.2},eye:{},
+  skull(p,hd,H){ball(p,hd,9);ball(p,H(1.8,-3.4,-1.9),6.7);ball(p,H(1.8,3.4,-1.9),6.7);ball(p,H(6.2,0,-2.9),4.2)},
+  ear:(H,sg,back,tw)=>({A:H(1.9,sg*1.9,7.6),B:H(-2.5,sg*7.8,3.8),T:H(-.6-back*7,sg*(8.2+back*3.5)+tw,16-back*6),m1:H(.2-back*2,sg*4+tw*.5,13-back*4),m2:H(-1.2-back*3,sg*9.6+tw*.5,10-back*3)}),
+  collar(g,o,ax){
+    const p=new Path2D();ball(p,o.n1,6.35);g.strokeStyle=LINE;g.lineWidth=.8;g.stroke(p);cel(g,p,'#d8402f','#a92c22');
+    const b=add(add(o.n1,ax.F,5.6),[0,0,1],-3.2),x=px(b),y=py(b);g.beginPath();g.arc(x,y,1.9,0,TAU);g.fillStyle='#f2b632';g.fill();g.stroke();g.fillStyle=LINE;g.beginPath();g.arc(x,y+.6,.5,0,TAU);g.fill()},
+  features(g,ax,cat){
+    const{H,F,R}=ax;
+    ax.on(g,0,-.3,10.9,()=>{g.fillStyle='#24130f';g.beginPath();g.moveTo(-1.25,-1);g.quadraticCurveTo(0,-1.5,1.25,-1);g.quadraticCurveTo(.8,.35,0,.5);g.quadraticCurveTo(-.8,.35,-1.25,-1);g.fill();
+      g.strokeStyle='#c79a84';g.lineWidth=.42;g.beginPath();g.moveTo(-1.9,1.5);g.quadraticCurveTo(-.7,2.3,0,.9);g.quadraticCurveTo(.7,2.3,1.9,1.5);g.stroke();
+      if(cat.groomT>0&&cat.mode==='sit'){g.fillStyle='#ef8f8c';g.beginPath();g.ellipse(0,2.6,.95,1.3,0,0,TAU);g.fill()}},.12);
+    g.lineWidth=.42;
+    for(const sg of[-1,1]){const base=H(6.4,sg*4,-3.6);if(depth([0,1,2].map(i=>F[i]*.6+R[i]*sg*.8))<.22)continue;
+      g.strokeStyle='rgba(255,250,240,.95)';for(const u of[-1,.6]){const e=H(5,sg*13.5,-3.4+u*2.2),m=H(6.6,sg*9,-2.9+u);g.beginPath();g.moveTo(px(base),py(base));g.quadraticCurveTo(px(m),py(m),px(e),py(e));g.stroke()}}}
+};
+PETS.cat={en:'Siamese cat',th:'แมววิเชียรมาศ',make:(x,y)=>new Quad(x,y,CAT),acts:quadActs({swat:['Swat','ตบ'],leap:['Pounce','กระโจน'],groom:['Wash','เลียขน']})};
+
+/* a small orange dog: longer legs and muzzle, a tail curled over the back that never stops wagging */
+const DOG={
+  poses:tweak('*',(v,k)=>({hipZ:v.hipZ+(['follow','stretch'].includes(k)?1.2:0),chZ:v.chZ+(['follow','sit','dizzy'].includes(k)?1.2:0),pupil:.6,
+    tailP:({follow:1.35,sit:.5,sleep:-.2,hang:-.8,fall:.2})[k]??1.3,tailC:({sleep:0,hang:.1,fall:.1})[k]??.33,tailY:k==='sleep'?-.42:k==='sit'?.05:0,sway:k==='sleep'?.01:k==='hang'?.2:.17})),
+  runTail:.9,wash:false,wag:15,wagLag:.12,tailSeg:2.5,tailR:i=>2.5+Math.sin(i/9*Math.PI)*1.3,neck:'#e08a3c',neckShade:'#bd6a26',
+  col:{cream:'#e8954a',creamShade:'#c67330',dark:'#fff3e0',darkClear:'rgba(255,243,224,0)',darkShade:'#e3cdae',line:'#3a2115',soft:'rgba(130,66,24,.75)',pink:'#f0b49c',paw:'#fff3e0',ear:'#d67f35',earShade:'#a95b1f',
+    tail:['#e8954a','#f3b87c'],tailShade:['#c67330','#dc9a5a'],legLine0:'rgba(130,66,24,0)',legLine1:'rgba(130,80,40,.8)'},
+  mask:{at:[7.4,0,-4.6],r:8.4},eyeUp:.1,eye:{k:.8,iris:['#4a2412','#8a4c24'],slit:false,lid:'#5a2f16'},
+  skull(p,hd,H){ball(p,hd,8.8);ball(p,H(1.4,-3.8,-2.4),6.4);ball(p,H(1.4,3.8,-2.4),6.4);cone(p,H(5.4,0,-2.6),4.9,H(10.4,0,-3.1),3.3)},
+  ear:(H,sg,back,tw)=>({A:H(1.6,sg*2.6,7.4),B:H(-2.4,sg*8,3.4),T:H(.4-back*8,sg*(7.6+back*4)+tw,13.2-back*6),m1:H(.8-back*2,sg*4.6,11.6-back*4),m2:H(-.8-back*3,sg*9.2,8.6-back*3)}),
+  collar(g,o,ax){
+    // a blue neckerchief, knotted behind
+    const p=new Path2D();ball(p,o.n1,6.5);g.strokeStyle='#3a2115';g.lineWidth=.8;g.stroke(p);cel(g,p,'#2f7fc1','#205d92');
+    const a=add(add(o.n1,ax.F,4.6),ax.R,-4.6),b=add(add(o.n1,ax.F,4.6),ax.R,4.6),c=add(add(o.n1,ax.F,7.4),[0,0,1],-8.6);
+    if(depth(ax.F)>-.1){const q=new Path2D();q.moveTo(px(a),py(a));q.lineTo(px(b),py(b));q.lineTo(px(c),py(c));q.closePath();g.stroke(q);cel(g,q,'#2f7fc1','#205d92',-.4,-.5);
+      g.fillStyle='#eaf4fc';for(const[u,v]of[[.3,.2],[.62,.25],[.45,.55]]){const d=mix(mix(a,b,u),c,v);g.beginPath();g.arc(px(d),py(d),.6,0,TAU);g.fill()}}},
+  features(g,ax,dog){
+    const pant=dog.v>60||dog.pet>.3||(dog.mode==='sit'&&dog.groomT<=0&&Math.sin(dog.t*.7)>-.2)||dog.mode==='hang',cl=dog.P.open<.22&&dog.P.happy<.5;
+    for(const sg of[-1,1])ax.on(g,sg*.36,.5,9.1,()=>{g.fillStyle='#fff3e0';g.beginPath();g.ellipse(0,0,1.5,1,sg*.3,0,TAU);g.fill()});
+    ax.on(g,0,-.42,12.2,()=>{
+      if(pant&&!cl){const l=3.1+Math.sin(dog.t*16)*.7;g.fillStyle='#7a2a26';g.beginPath();g.ellipse(0,1.3,1.9,1.3,0,0,TAU);g.fill();g.fillStyle='#f0837f';g.beginPath();g.moveTo(-1.25,1);g.lineTo(-1.25,l);g.arc(0,l,1.25,Math.PI,0,true);g.lineTo(1.25,1);g.fill()}
+      g.strokeStyle='#5a2f16';g.lineWidth=.5;g.lineCap='round';g.beginPath();g.moveTo(-2.8,.4);g.quadraticCurveTo(-1.2,1.8,0,.4);g.quadraticCurveTo(1.2,1.8,2.8,.4);g.stroke()},.02);
+    ax.on(g,0,-.17,13.4,()=>{g.fillStyle='#24130f';g.beginPath();g.ellipse(0,0,1.95,1.45,0,0,TAU);g.fill();g.fillStyle='rgba(255,255,255,.75)';g.beginPath();g.ellipse(-.5,-.55,.55,.3,0,0,TAU);g.fill()},-.05);
+  }
+};
+PETS.dog={en:'Orange dog',th:'หมาส้ม',make:(x,y)=>new Quad(x,y,DOG),acts:quadActs({swat:['Give paw','ขอมือ'],leap:['Jump','กระโดด'],groom:['Tilt head','เอียงคอ']})};

@@ -1,0 +1,49 @@
+# Cursor Pets · ตัวตามเมาส์
+
+A cat, a dog, a snake, a dragon, a koi and two flying swords that follow your mouse. In English and Thai.
+
+**Live:** https://thiraphat-ps-dev.github.io/cursor-pets/
+
+แมว หมา งู มังกร ปลาคาร์ป กระบี่ และดาบ ที่ตามเมาส์ของคุณ แต่ละตัวขยับไม่เหมือนกัน
+
+![Seven followers: cat, dog, snake, dragon, koi, jian and dao](og.png)
+
+Everything is drawn in code on a small canvas. No libraries, no pictures, no network requests.
+
+## What they do
+
+| You | They |
+|---|---|
+| Move | Run, slither, swim or fly after the pointer |
+| Click | Swat, strike, breathe fire or slash |
+| Click far away | Leap or thrust to that spot |
+| Scroll | Roll, loop or whirl |
+| Drag | Hang from the pointer. With a sword, you hold the grip |
+| Shake | Get dizzy |
+| Wait | Fall asleep, or plant themselves in the ground |
+
+Each one has its own pointer to chase, such as a fish for the cat. A switch brings the normal arrow back.
+
+## Browser extension
+
+`extension/` puts the same pets on any web page in Chrome or Edge. It is not in a store yet. To try it, open `chrome://extensions`, turn on Developer mode, choose **Load unpacked** and pick that folder. It asks to run on every site so the pet can walk there. It reads pointer movement, clicks and scrolling only, and sends nothing anywhere. The themed pointers are on the web page only.
+
+## How it was checked
+
+In Microsoft Edge on Windows with scripted mouse input: every pet, every move, both languages, phone-size layout, and the extension on a test page. Not tested on a physical phone, on macOS, or in Safari or Firefox.
+
+## Build
+
+```
+node build.mjs
+```
+
+| Folder | What it holds |
+|---|---|
+| `core/` | `base` projection, eyes and effects · `cat` cat and dog · `chain` snake, dragon, koi · `blade` swords · `pilot` pointer handling |
+| `src/` | The web page and the icon source |
+| `extension/` | The browser extension |
+
+To add a pet, register it in `PETS` with its names, moves and a `make(x, y)`, and give it a pointer in `BAIT`.
+
+MIT licence.

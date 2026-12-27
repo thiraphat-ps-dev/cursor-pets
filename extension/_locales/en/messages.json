@@ -1,0 +1,37 @@
+{
+  "name": {
+    "message": "Cursor Pets"
+  },
+  "description": {
+    "message": "A cat, a dog, a dragon or a flying sword that follows your mouse on any web page. No tracking, no network."
+  },
+  "site": {
+    "message": "Show on $HOST$",
+    "placeholders": {
+      "host": {
+        "content": "$1"
+      }
+    }
+  },
+  "size": {
+    "message": "Size"
+  },
+  "leap": {
+    "message": "Leap at far clicks"
+  },
+  "drag": {
+    "message": "Hang on while dragging"
+  },
+  "wheel": {
+    "message": "Roll when scrolling"
+  },
+  "shake": {
+    "message": "Get dizzy when shaken"
+  },
+  "cannot": {
+    "message": "It cannot move on this page. If you just installed it, reload the page."
+  },
+  "pet": {
+    "message": "Follower"
+  }
+}
