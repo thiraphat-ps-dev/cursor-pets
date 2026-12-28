@@ -18,6 +18,7 @@ const checks={
   'one click put the home down':!!r.home.asked&&!!r.home.clicked&&!r.home.veil&&Math.abs(r.home.x-600)<90,
   'the cat moved in':r.home.kind==='cat'&&r.home.live&&!!r.home.spot,
   'the window with pictures works':r.more.pictures>=20&&r.more.picked==='tabby',
+  'a friend goes for a walk while the mouse rests':/^(on|busy|together)$/.test(r.more.friend),
   'it hides under a full screen and comes back (Windows)':r.platform==='darwin'||r.more.asks&&r.more.hid&&r.more.back,
   'the click library loads':r.native===true,
   'the click listener runs (macOS needs permission first)':r.hooked||r.platform==='darwin',

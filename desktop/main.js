@@ -198,7 +198,7 @@ function selfTest(){
     const more={};fs.writeFileSync(path.join(TEST,'overlay.png'),(await win.webContents.capturePage()).toPNG());
     choose();await new Promise(r=>setTimeout(r,4000));more.pictures=await chooser.webContents.executeJavaScript('document.querySelectorAll(".grid button").length').catch(e=>e.message);
     fs.writeFileSync(path.join(TEST,'chooser.png'),(await chooser.webContents.capturePage()).toPNG());
-    await chooser.webContents.executeJavaScript('document.querySelector("[data-pet=tabby]").click()');await new Promise(r=>setTimeout(r,300));more.friend=await js('life.doing(pals[0].pilot)').catch(e=>e.message);more.picked=conf.pet;chooser.close();
+    await chooser.webContents.executeJavaScript('document.querySelector("[data-pet=tabby]").click()');await new Promise(r=>setTimeout(r,300));for(let i=0;i<40&&!more.friend;i++){more.friend=await js('life.doing(pals[0].pilot)').catch(e=>'error '+e.message);if(!more.friend)await new Promise(r=>setTimeout(r,250))}more.picked=conf.pet;chooser.close();
     const was=login();try{app.setLoginItemSettings({openAtLogin:true});more.login=login();app.setLoginItemSettings({openAtLogin:was})}catch(e){more.login=e.message}
     more.asks=!!askFull;fs.writeFileSync(path.join(TEST,'fullscreen'),'');
     for(let i=0;i<60&&!full&&!mac;i++)await new Promise(r=>setTimeout(r,250));more.hid=full&&!win.isVisible();more.seen=seen;

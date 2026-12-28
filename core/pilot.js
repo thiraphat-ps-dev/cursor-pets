@@ -7,7 +7,7 @@ function createPilot(canvas,{size,scale=2,hidden=false,pet='cat',saver=false}){
   const z=size();let base=scale,id=PETS[pet]?pet:'cat';scale=base*(PETS[id].size||1);
   let cat=PETS[id].make(...at(z.w*.55,z.h*.55));cat.id=id;
   const m={sx:z.w*.55+40,sy:z.h*.55+30,x:0,y:0,vx:0,speed:0,moved:false},last={x:m.sx,y:m.sy};
-  let wear=null,guide=null,down=null,flips=[],dir=0,ext=0,shown=!hidden,on=false,raf=0,timer=0,still=0,pace=0,lively=0,prev=0,bw=0,ratio=0,skip=0;
+  let wear=null,guide=null,down=null,flips=[],dir=0,ext=0,shown=!hidden,on=false,raf=0,timer=0,still=0,rest=0,pace=0,lively=0,prev=0,bw=0,ratio=0,skip=0;
   canvas.style.cssText+=';position:fixed;left:0;top:0;right:auto;bottom:auto;margin:0;pointer-events:none;will-change:transform;display:'+(shown?'block':'none');
 
   const show=v=>{if(v!==shown){shown=v;canvas.style.display=v?'block':'none';if(v)wake()}};
@@ -37,7 +37,7 @@ function createPilot(canvas,{size,scale=2,hidden=false,pet='cat',saver=false}){
     if(guide)guide(dt,cat,m);
     const n=Math.ceil(dt/.0101);for(let i=0;i<n;i++)cat.update(dt/n,m);
     if(guide)return;
-    if(opts.idle&&!down)opts.idle(m,still);
+    if(opts.idle&&!down)opts.idle(m,rest);
     const tx=clamp(cat.x,cat.mode==='roll'?0:-60,w/scale+(cat.mode==='roll'?0:60)),ty=cat.mode==='hang'?cat.y:clamp(cat.y,0,h/scale/S);
     if(tx!==cat.x||ty!==cat.y)cat.shift(tx-cat.x,ty-cat.y);
   };
@@ -68,7 +68,8 @@ function createPilot(canvas,{size,scale=2,hidden=false,pet='cat',saver=false}){
     // on fast screens drawing at every second refresh is enough
     if(saver&&now-prev<9.5){raf=requestAnimationFrame(frame);return}
     const dt=clamp((now-prev)/1000,.001,.1);prev=now;
-    still=m.sx===last.x&&m.sy===last.y&&!down?still+dt:0;
+    // still starts again with every wake; rest only when the hand moves
+    {const same=m.sx===last.x&&m.sy===last.y&&!down;still=same?still+dt:0;rest=same?rest+dt:0}
     if(saver||guide||!(cat.calm&&still&&(skip=(skip+1)%3))){const x=cat.x,y=cat.y;tick(dt);pace=lerp(pace,Math.hypot(cat.x-x,(cat.y-y)*S)*scale/dt,.3);paint()}else prev-=dt*1000;
     // whatever asked for a picture meanwhile gets this one
     cancelAnimationFrame(raf);clearTimeout(timer);raf=timer=0;if(!on||!shown)return;
