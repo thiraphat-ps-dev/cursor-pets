@@ -1,7 +1,7 @@
 {
   "name": "cursor-pets",
   "productName": "Cursor Pets",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "private": true,
   "description": "Small pets that follow your mouse across the whole desktop",
   "author": "Thiraphat Phutson",
@@ -11,13 +11,13 @@
     "start": "electron .",
     "dist": "electron-builder --publish never"
   },
-  "dependencies": { "uiohook-napi": "1.5.5" },
+  "dependencies": { "koffi": "3.5.1", "uiohook-napi": "1.5.5" },
   "devDependencies": { "electron": "45.8.2", "electron-builder": "26.18.0" },
   "build": {
     "appId": "dev.thiraphat.cursorpets",
     "npmRebuild": false,
-    "asarUnpack": ["**/node_modules/uiohook-napi/**"],
-    "files": ["main.js", "preload.js", "overlay.html", "overlay.js", "pets.js", "icons/*", "THIRD-PARTY.md", "licenses/*"],
+    "asarUnpack": ["**/node_modules/uiohook-napi/**", "**/node_modules/@koromix/**"],
+    "files": ["main.js", "preload.js", "overlay.html", "overlay.js", "common.js", "chooser.html", "chooser.js", "chooser-preload.js", "pets.js", "icons/*", "THIRD-PARTY.md", "licenses/*"],
     "electronFuses": { "runAsNode": false, "enableNodeOptionsEnvironmentVariable": false, "enableNodeCliInspectArguments": false },
     "win": { "target": [{ "target": "nsis", "arch": ["x64"] }], "icon": "icons/512.png", "artifactName": "Cursor-Pets-windows-setup.${ext}" },
     "mac": {

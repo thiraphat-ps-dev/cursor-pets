@@ -1,8 +1,8 @@
 A test version. Every build is opened automatically on GitHub's Mac and Windows machines, but it has not been used by a person on a Mac yet. Please report what breaks.
 
-New in 0.1.3: homes. Choose Home → Place… from the cat icon and click where it should stand. The pet lives and plays there until you call it back. If you allow clicks, you can also drag the pet in and out. 124 of the 152 followers have a home.
+New in 0.1.4: a window where you choose by picture. Pets, clothes, friends, home and size are all in one place, with a search box. On Windows, click the cat icon; on a Mac, click it and choose **Choose with pictures…**. The app can also open when the computer starts, and it hides while something fills the screen. Both have a switch.
 
-ใหม่ใน 0.1.3: บ้านสัตว์ เลือก บ้าน → วาง… จากไอคอนแมว แล้วคลิกตรงที่อยากวาง สัตว์จะอยู่และเล่นเองที่นั่นจนกว่าจะเรียกกลับ ถ้าอนุญาตให้แอปรู้จังหวะคลิก จะลากสัตว์เข้าออกบ้านได้ด้วย มีบ้าน 124 จาก 152 ตัว
+ใหม่ใน 0.1.4: หน้าต่างเลือกแบบเห็นรูป รวมตัวละคร ชุด เพื่อน บ้าน และขนาดไว้ที่เดียว ค้นหาชื่อได้ บน Windows คลิกไอคอนแมวได้เลย บน Mac คลิกแล้วเลือก **เลือกแบบเห็นรูป…** ตั้งให้เปิดเองตอนเปิดเครื่องได้ และซ่อนเองตอนมีอะไรเต็มจอ ปิดเปิดได้ทั้งสองอย่าง
 
 To update, quit the old version from its icon and install this one over it. Your settings stay.
 

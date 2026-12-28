@@ -1,13 +1,13 @@
 'use strict';
 /* Cursor Pets for Windows and macOS: one see-through, click-through window over the display the
    pointer is on. Only mouse events are used, and nothing is stored or sent anywhere. */
-const {app,BrowserWindow,Tray,Menu,screen,globalShortcut,ipcMain,nativeImage,systemPreferences,dialog,shell}=require('electron');
+const {app,BrowserWindow,Tray,Menu,screen,globalShortcut,ipcMain,nativeImage,systemPreferences,dialog,shell,nativeTheme}=require('electron');
 const fs=require('node:fs'),path=require('node:path');
 const mac=process.platform==='darwin',HOTKEY='CommandOrControl+Alt+C';
-const DEFAULTS={on:true,pet:'cat',scale:1.5,leap:true,drag:true,wheel:true,shake:true,capture:false,wear:{},pals:[],home:null};
+const DEFAULTS={on:true,pet:'cat',scale:1.5,leap:true,drag:true,wheel:true,shake:true,capture:false,wear:{},pals:[],home:null,calm:true};
 // --self-test=<folder>: run for a few seconds with fixed settings, write down what happened, then quit
 const TEST=(process.argv.find(a=>a.startsWith('--self-test='))||'').slice(12);
-let pets={},clothes={},conf={...DEFAULTS},win=null,tray=null,display=null,ready=false,hooked=false,first=false,waiting=0,placing=0,movedAt=0,poll=0,last={x:NaN,y:NaN};
+let pets={},clothes={},conf={...DEFAULTS},win=null,tray=null,display=null,ready=false,hooked=false,first=false,waiting=0,placing=0,chooser=null,full=false,quns=null,movedAt=0,poll=0,last={x:NaN,y:NaN};
 
 if(!app.requestSingleInstanceLock())app.quit();
 else app.whenReady().then(start);
@@ -29,11 +29,12 @@ function start(){
     webPreferences:{preload:path.join(__dirname,'preload.js'),backgroundThrottling:false,spellcheck:false}});
   win.setIgnoreMouseEvents(true);
   win.setAlwaysOnTop(true,'screen-saver');
-  if(mac)win.setVisibleOnAllWorkspaces(true,{visibleOnFullScreen:true});
+  spaces();
   ipcMain.on('home',(_,o)=>{
     if(!o)return;if(o.cancel||Number.isFinite(o.x)){if(!placing)return;endPlacing();o.cancel?apply():save({home:{display:display.id,x:o.x,y:o.y,live:true}})}
     else if(conf.home&&typeof o.live==='boolean')save({home:{...conf.home,live:o.live}});
   });
+  ipcMain.on('choose',(e,o)=>{if(chooser&&e.sender===chooser.webContents&&o)chosen(o)});
   ipcMain.on('ready',(_,p,w)=>{pets=p;clothes=w;ready=true;if(!Object.hasOwn(pets,conf.pet))conf.pet='cat';conf.pals=conf.pals.filter(id=>Object.hasOwn(pets,id)).slice(0,2);apply();if(TEST)selfTest();else if(first)welcome()});
   win.loadFile('overlay.html');
   screen.on('display-metrics-changed',()=>place(wanted()));
@@ -44,7 +45,8 @@ function start(){
     for(const k of[1,2])icon.addRepresentation({scaleFactor:k,width:18*k,height:18*k,buffer:big.resize({width:18*k,height:18*k,quality:'best'}).toPNG()})}
   tray=new Tray(icon);tray.setToolTip('Cursor Pets');
   globalShortcut.register(HOTKEY,()=>save({on:!conf.on}));
-  hook();menu();
+  if(!mac)tray.on('click',choose);
+  hook();watchFull();menu();
 }
 // one pixel short, so the system does not take it for a full-screen app
 const area=d=>({x:d.bounds.x,y:d.bounds.y,width:d.bounds.width,height:d.bounds.height-1});
@@ -52,7 +54,62 @@ function place(d){display=d;win.setBounds(area(d));send('home');if(conf.on)tell(
 /* The window can only be on one display. It goes where the pointer goes, but stays with a pet that is at home. */
 const homeDisplay=()=>screen.getAllDisplays().find(d=>d.id===conf.home.display)||screen.getPrimaryDisplay();
 const wanted=()=>!placing&&conf.on&&conf.home&&conf.home.live&&pets[conf.pet]?.home?homeDisplay():screen.getDisplayNearestPoint(screen.getCursorScreenPoint());
-const tell=()=>send('conf',{...conf,here:!!conf.home&&homeDisplay().id===display.id});
+const tell=()=>{send('conf',{...conf,here:!!conf.home&&homeDisplay().id===display.id});if(chooser)chooser.webContents.send('conf',{...conf,login:login(),th:th()})};
+
+/* The window with pictures. It exists only while it is open. */
+function choose(){
+  if(!ready)return;
+  if(chooser){if(chooser.isMinimized())chooser.restore();chooser.show();chooser.focus();return}
+  chooser=new BrowserWindow({width:1000,height:720,minWidth:760,minHeight:520,show:false,title:'Cursor Pets',icon:path.join(__dirname,'icons','512.png'),backgroundColor:nativeTheme.shouldUseDarkColors?'#22282b':'#dfe7df',fullscreenable:false,
+    webPreferences:{preload:path.join(__dirname,'chooser-preload.js'),spellcheck:false}});
+  chooser.removeMenu?.();
+  chooser.once('ready-to-show',()=>{chooser?.show();if(mac)app.focus({steal:true})});
+  chooser.on('closed',()=>{chooser=null});
+  chooser.webContents.setWindowOpenHandler(()=>({action:'deny'}));chooser.webContents.on('will-navigate',e=>e.preventDefault());
+  chooser.loadFile('chooser.html');
+}
+// what the chooser may change, one thing at a time
+function chosen(o){
+  const has=id=>typeof id==='string'&&Object.hasOwn(pets,id);
+  if(o.ready)tell();
+  else if(has(o.pet))save({pet:o.pet});
+  else if(Array.isArray(o.pals))save({pals:[...new Set(o.pals.filter(has))].slice(0,2)});
+  else if(o.wear&&typeof o.wear==='object')save({wear:{...conf.wear,[conf.pet]:Object.fromEntries((pets[conf.pet].slots||[]).filter(s=>clothes[s].some(([k])=>k===o.wear[s])).map(s=>[s,o.wear[s]]))}});
+  else if([1,1.5,2,3].includes(o.scale))save({scale:o.scale});
+  else if(o.place)startPlacing();
+  else if(o.away)save({home:null});
+  else if(typeof o.live==='boolean'&&conf.home)save({home:{...conf.home,live:o.live}});
+  else if(typeof o.login==='boolean')setLogin(o.login);
+  else if(typeof o.calm==='boolean')setCalm(o.calm);
+  else if(o.on===true)save({on:true});
+}
+
+/* Opening with the computer is kept by the system, not in our settings. */
+const login=()=>{try{return app.getLoginItemSettings().openAtLogin}catch{return false}};
+async function setLogin(v){
+  let err='';try{app.setLoginItemSettings({openAtLogin:v})}catch(e){err=e.message}
+  apply();
+  if(!v||login())return;
+  const {response}=await dialog.showMessageBox({type:'info',title:'Cursor Pets',message:t('The computer did not accept it','เครื่องยังไม่ยอมให้เปิดเอง'),
+    detail:mac?t('Add Cursor Pets yourself in System Settings → General → Login Items.','เพิ่ม Cursor Pets เองได้ที่ System Settings → General → Login Items'):err||t('Please add it in Settings → Apps → Startup.','ลองเปิดที่ Settings → Apps → Startup'),
+    buttons:mac?[t('Open settings','เปิดการตั้งค่า'),t('Not now','ไว้ก่อน')]:['OK'],cancelId:1});
+  if(mac&&response===0)shell.openExternal('x-apple.systempreferences:com.apple.LoginItems-Settings.extension');
+}
+
+/* Out of the way while a film, a game or slides fill the screen. macOS gives such an app a space of its own, so there
+   the window simply stays out of it. Windows is asked every two seconds. */
+const spaces=()=>{if(mac)win.setVisibleOnAllWorkspaces(true,{visibleOnFullScreen:!conf.calm,skipTransformProcessType:true})};
+const out=()=>conf.on&&!full;
+function setCalm(v){conf.calm=v;spaces();checkFull();save({})}
+function checkFull(){
+  let now=false;if(quns&&conf.calm)try{const s=[0];if(quns(s)===0)now=s[0]>=2&&s[0]<=4}catch{}
+  if(now!==full){full=now;return true}
+}
+function watchFull(){
+  if(mac||process.platform!=='win32')return;
+  try{quns=require('koffi').load('shell32.dll').func('int __stdcall SHQueryUserNotificationState(_Out_ int *state)')}catch(e){console.error('Full screen is not noticed:',e.message);return}
+  setInterval(()=>{if(conf.on&&conf.calm&&!placing&&checkFull())apply()},2000);
+}
 // for a moment the window takes the clicks, so that one click can put the home down; never for longer than half a minute
 function startPlacing(){
   if(!conf.on||!pets[conf.pet]?.home)return;
@@ -64,11 +121,11 @@ function endPlacing(){if(!placing)return;clearTimeout(placing);placing=0;win.set
 
 function apply(){
   if(!ready)return;
-  if(!conf.on)endPlacing();
+  if(!out())endPlacing();
   const d=wanted();if(d.id!==display.id)place(d);
   tell();win.setContentProtection(!conf.capture);
   clearTimeout(poll);
-  if(conf.on){win.showInactive();watch()}else{send('hide');win.hide()}
+  if(out()){win.showInactive();watch()}else{send('hide');win.hide()}
   menu();
 }
 // look at the pointer 60 times a second while it moves, 20 times once it has rested for two seconds
@@ -86,9 +143,9 @@ function hook(ask){
   if(mac&&!systemPreferences.isTrustedAccessibilityClient(!!ask))return;
   try{
     const {uIOhook}=require('uiohook-napi');
-    uIOhook.on('mousedown',e=>{if(e.button===1&&conf.on){track();send('press')}});
-    uIOhook.on('mouseup',e=>{if(e.button===1&&conf.on){track();send('release')}});
-    uIOhook.on('wheel',e=>{if(e.direction===3&&conf.on&&e.rotation)send('wheel',Math.sign(e.rotation)*100)});
+    uIOhook.on('mousedown',e=>{if(e.button===1&&out()){track();send('press')}});
+    uIOhook.on('mouseup',e=>{if(e.button===1&&out()){track();send('release')}});
+    uIOhook.on('wheel',e=>{if(e.direction===3&&out()&&e.rotation)send('wheel',Math.sign(e.rotation)*100)});
     uIOhook.start();hooked=true;app.on('will-quit',()=>uIOhook.stop());
   }catch(e){console.error('Mouse clicks are not available:',e.message)}
 }
@@ -102,7 +159,7 @@ async function welcome(){
   save({});
   const ask=mac&&!hooked,{response}=await dialog.showMessageBox({type:'info',title:'Cursor Pets',icon:nativeImage.createFromPath(path.join(__dirname,'icons','512.png')),
     message:t('Your pet is following the mouse','มีตัวตามเมาส์แล้ว'),
-    detail:t(`Click the cat icon in the ${mac?'menu bar':'system tray'} to change pets, size and moves, or to quit.`,`คลิกไอคอนแมว${mac?'บนแถบเมนู':'ที่มุมขวาล่าง'}เพื่อเปลี่ยนตัว ขนาด ท่าทาง หรือปิดแอป`)
+    detail:t(`Click the cat icon in the ${mac?'menu bar':'system tray'} to choose pets by picture, dress them, or quit.`,`คลิกไอคอนแมว${mac?'บนแถบเมนู':'ที่มุมขวาล่าง'}เพื่อเลือกตัวแบบเห็นรูป แต่งตัว หรือปิดแอป`)
       +(ask?'\n\n'+t('To react to clicks, dragging and scrolling, it needs Accessibility in System Settings. It uses the mouse only, ignores key presses, and stores or sends none of it. Following works without it.','ถ้าอยากให้ตอบสนองตอนคลิก ลาก และเลื่อน ต้องอนุญาต Accessibility ใน System Settings แอปใช้แค่เมาส์ ไม่สนใจคีย์บอร์ด และไม่เก็บหรือส่งข้อมูลไปไหน ถ้าไม่อนุญาตก็ยังตามเมาส์ได้'):''),
     buttons:ask?[t('Allow clicks','อนุญาตให้รู้จังหวะคลิก'),t('Not now','ไว้ก่อน')]:['OK'],defaultId:0,cancelId:ask?1:0});
   if(ask&&response===0)allow();
@@ -122,8 +179,17 @@ function selfTest(){
     for(let i=0;i<50&&placing;i++)await new Promise(r=>setTimeout(r,200));
     const clicked=conf.home&&{...conf.home};await new Promise(r=>setTimeout(r,7000));
     const den=await js('({kind:home.kind,live:home.live,spot:home.spot,x:Math.round(home.x),y:Math.round(home.y),veil:document.body.classList.contains("placing")})').catch(e=>({error:e.message}));
-    fs.writeFileSync(path.join(TEST,'overlay.png'),(await win.webContents.capturePage()).toPNG());
-    fs.writeFileSync(path.join(TEST,'result.json'),JSON.stringify({version:app.getVersion(),platform:process.platform,arch:process.arch,electron:process.versions.electron,native,hooked,display:display.bounds,tray:!!tray,home:{asked,clicked,...den},log},null,1));app.quit();
+    // part three: the window with pictures, opening with the computer, and staying out of the way of a full screen
+    const more={};fs.writeFileSync(path.join(TEST,'overlay.png'),(await win.webContents.capturePage()).toPNG());
+    choose();await new Promise(r=>setTimeout(r,4000));more.pictures=await chooser.webContents.executeJavaScript('document.querySelectorAll(".grid button").length').catch(e=>e.message);
+    fs.writeFileSync(path.join(TEST,'chooser.png'),(await chooser.webContents.capturePage()).toPNG());
+    await chooser.webContents.executeJavaScript('document.querySelector("[data-pet=tabby]").click()');await new Promise(r=>setTimeout(r,300));more.picked=conf.pet;chooser.close();
+    const was=login();try{app.setLoginItemSettings({openAtLogin:true});more.login=login();app.setLoginItemSettings({openAtLogin:was})}catch(e){more.login=e.message}
+    more.asks=!!quns;fs.writeFileSync(path.join(TEST,'fullscreen'),'');
+    for(let i=0;i<60&&!full&&!mac;i++)await new Promise(r=>setTimeout(r,250));more.hid=full&&!win.isVisible();
+    for(let i=0;i<60&&full;i++)await new Promise(r=>setTimeout(r,250));more.back=win.isVisible();
+    fs.writeFileSync(path.join(TEST,'overlay-end.png'),(await win.webContents.capturePage()).toPNG());
+    fs.writeFileSync(path.join(TEST,'result.json'),JSON.stringify({version:app.getVersion(),platform:process.platform,arch:process.arch,electron:process.versions.electron,native,hooked,display:display.bounds,tray:!!tray,home:{asked,clicked,...den},more,log},null,1));app.quit();
   },300);
 }
 
@@ -143,6 +209,7 @@ function menu(){
   const den=pets[conf.pet]?.home;
   const act=(label,n)=>({label,click:()=>send('act',n)});
   tray.setContextMenu(Menu.buildFromTemplate([
+    {label:t('Choose with pictures…','เลือกแบบเห็นรูป…'),click:choose},
     {label:t('Show','แสดง'),type:'checkbox',checked:conf.on,accelerator:HOTKEY,registerAccelerator:false,click:i=>save({on:i.checked})},
     ...(mac&&!hooked?[{label:t('Allow clicks and scrolling…','อนุญาตให้รู้จังหวะคลิกและเลื่อน…'),click:allow}]:[]),
     {type:'separator'},
@@ -161,6 +228,8 @@ function menu(){
     box(t('Leap at far clicks','กระโจนเมื่อคลิกไกล'),'leap'),box(t('Hang on while dragging','เกาะเมาส์ตอนลาก'),'drag'),
     box(t('Roll when scrolling','กลิ้งตอนเลื่อนล้อ'),'wheel'),box(t('Get dizzy when shaken','มึนเมื่อเขย่าเมาส์'),'shake'),
     box(t('Show in screenshots','ให้ติดในภาพหน้าจอ'),'capture'),
+    {label:t('Hide while something is full screen','ซ่อนตอนมีอะไรเต็มจอ'),type:'checkbox',checked:conf.calm,click:i=>setCalm(i.checked)},
+    {label:t('Open when the computer starts','เปิดเองตอนเปิดเครื่อง'),type:'checkbox',checked:login(),click:i=>setLogin(i.checked)},
     {type:'separator'},
     {label:t('Website and updates','เว็บไซต์และรุ่นใหม่'),click:()=>shell.openExternal('https://thiraphat-ps-dev.github.io/cursor-pets/')},
     {label:t('Quit','ออก'),click:()=>app.quit()}

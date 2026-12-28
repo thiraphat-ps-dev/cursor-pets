@@ -36,7 +36,7 @@ Each one has its own pointer to chase, such as a fish for the cat. A switch brin
 
 ## Desktop app (test version)
 
-`desktop/` lets the pets walk over the whole desktop on macOS and Windows. It has every follower, clothes, a ball, snacks, homes and up to two friends. While you place a home, the app takes the clicks until you click once; the rest of the time every click goes to the window below. Files and first-run steps are on the [releases page](https://github.com/thiraphat-ps-dev/cursor-pets/releases). It is not signed with a paid certificate, so the system warns you the first time. It uses mouse movement, clicks and scrolling. The listener library can also see key presses; the app ignores them, and stores or sends nothing.
+`desktop/` lets the pets walk over the whole desktop on macOS and Windows. It has every follower, clothes, a ball, snacks, homes and up to two friends. You choose them by picture in a window of their own. It can open with the computer, and hides while something is full screen. While you place a home, the app takes the clicks until you click once; the rest of the time every click goes to the window below. Files and first-run steps are on the [releases page](https://github.com/thiraphat-ps-dev/cursor-pets/releases). It is not signed with a paid certificate, so the system warns you the first time. It uses mouse movement, clicks and scrolling. The listener library can also see key presses; the app ignores them, and stores or sends nothing.
 
 ## How it was checked
 
