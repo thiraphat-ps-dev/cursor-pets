@@ -7,10 +7,10 @@ const TEXT={
 };
 let conf=null,T=TEXT.en,L='en',group='cat',tab='pets',asking=false,shown='';
 const el=(tag,o={},...kids)=>{const e=Object.assign(document.createElement(tag),o);e.append(...kids);return e};
-const pic=(css,draw)=>{const c=el('canvas'),r=Math.min(3,Math.ceil(devicePixelRatio||1));c.width=c.height=css*r;later(()=>c.isConnected&&draw(c));return c};
+const pic=(css,draw,first)=>{const c=el('canvas'),r=Math.min(3,Math.ceil(devicePixelRatio||1));c.width=c.height=css*r;later(()=>c.isConnected&&draw(c),first);return c};
 // a page of pictures is drawn a few at a time, so the window opens at once
 const jobs=[];let busy=false;
-const later=f=>{jobs.push(f);if(!busy){busy=true;setTimeout(work)}};
+const later=(f,first)=>{first?jobs.unshift(f):jobs.push(f);if(!busy){busy=true;setTimeout(work)}};
 const work=()=>{const t=performance.now();while(jobs.length&&performance.now()-t<12)jobs.shift()();if(jobs.length)setTimeout(work);else busy=false};
 const button=(cls,text,f,o={})=>el('button',{className:cls,textContent:text,onclick:f,...o});
 const press=(b,v)=>b.setAttribute('aria-pressed',!!v);
@@ -57,12 +57,12 @@ function side(){
   if(key===drawn)return;drawn=key;
   $('name').textContent=PETS[id][L];$('big').width=316;portrait($('big'),id,{wear:on,fit:1.04});
   const full=conf.pals.length>1;
-  $('pals').replaceChildren(...conf.pals.map(p=>{const n=T.bye(PETS[p][L]),b=el('button',{className:'friend',title:n,onclick:()=>host.tell({pals:conf.pals.filter(q=>q!==p)})},pic(44,c=>portrait(c,p,{wear:outfitOf(p,conf.wear),fit:1.02})));b.setAttribute('aria-label',n);return b}),
+  $('pals').replaceChildren(...conf.pals.map(p=>{const n=T.bye(PETS[p][L]),b=el('button',{className:'friend',title:n,onclick:()=>host.tell({pals:conf.pals.filter(q=>q!==p)})},pic(44,c=>portrait(c,p,{wear:outfitOf(p,conf.wear),fit:1.02}),true));b.setAttribute('aria-label',n);return b}),
     ...(full?[]:[button('b'+(asking?' on':''),asking?T.now:T.add,()=>{asking=!asking;if(asking)tab='pets';update()})]));
   $('denS').hidden=!den;
   if(den){const H=Homes[den],h=conf.home;
     $('denT').textContent=T.home;
-    $('den').replaceChildren(pic(76,c=>{const g=c.getContext('2d'),u=c.width/Math.max(H.w,H.h);g.setTransform(u,0,0,u,c.width/2,c.width/2+u*(H.up-H.h/2));g.lineJoin=g.lineCap='round';H.back(g,0,0);H.front&&H.front(g)}),
+    $('den').replaceChildren(pic(76,c=>{const g=c.getContext('2d'),u=c.width/Math.max(H.w,H.h);g.setTransform(u,0,0,u,c.width/2,c.width/2+u*(H.up-H.h/2));g.lineJoin=g.lineCap='round';H.back(g,0,0);H.front&&H.front(g)},true),
       el('div',{className:'row'},...(h?[button('b',h.live?T.call:T.go,()=>host.tell({live:!h.live})),button('b',T.move,()=>host.tell({place:true}),{disabled:!conf.on}),button('b',T.away,()=>host.tell({away:true}))]:[button('b',T.place(H[L]),()=>host.tell({place:true}),{disabled:!conf.on})])))}
   $('size').replaceChildren(...[[1,'S'],[1.5,'M'],[2,'L'],[3,'XL']].map(([v,n])=>{const b=button('',n,()=>host.tell({scale:v}));press(b,conf.scale===v);return b}));
   $('checks').replaceChildren(...['login','calm'].map(k=>el('label',{},el('input',{type:'checkbox',checked:!!conf[k],onchange:e=>host.tell({[k]:e.target.checked})}),T[k])));

@@ -7,7 +7,7 @@ const mac=process.platform==='darwin',HOTKEY='CommandOrControl+Alt+C';
 const DEFAULTS={on:true,pet:'cat',scale:1.5,leap:true,drag:true,wheel:true,shake:true,capture:false,wear:{},pals:[],home:null,calm:true};
 // --self-test=<folder>: run for a few seconds with fixed settings, write down what happened, then quit
 const TEST=(process.argv.find(a=>a.startsWith('--self-test='))||'').slice(12);
-let pets={},clothes={},conf={...DEFAULTS},win=null,tray=null,display=null,ready=false,hooked=false,first=false,waiting=0,placing=0,chooser=null,full=false,quns=null,movedAt=0,poll=0,last={x:NaN,y:NaN};
+let pets={},clothes={},conf={...DEFAULTS},win=null,tray=null,display=null,ready=false,hooked=false,first=false,waiting=0,placing=0,chooser=null,full=false,askFull=null,seen=null,movedAt=0,poll=0,last={x:NaN,y:NaN};
 
 if(!app.requestSingleInstanceLock())app.quit();
 else app.whenReady().then(start);
@@ -53,7 +53,8 @@ const area=d=>({x:d.bounds.x,y:d.bounds.y,width:d.bounds.width,height:d.bounds.h
 function place(d){display=d;win.setBounds(area(d));send('home');if(conf.on)tell();if(placing)send('place',true)}
 /* The window can only be on one display. It goes where the pointer goes, but stays with a pet that is at home. */
 const homeDisplay=()=>screen.getAllDisplays().find(d=>d.id===conf.home.display)||screen.getPrimaryDisplay();
-const wanted=()=>!placing&&conf.on&&conf.home&&conf.home.live&&pets[conf.pet]?.home?homeDisplay():screen.getDisplayNearestPoint(screen.getCursorScreenPoint());
+const living=()=>!!(conf.on&&conf.home&&conf.home.live&&pets[conf.pet]?.home);
+const wanted=()=>!placing&&living()?homeDisplay():screen.getDisplayNearestPoint(screen.getCursorScreenPoint());
 const tell=()=>{send('conf',{...conf,here:!!conf.home&&homeDisplay().id===display.id});if(chooser)chooser.webContents.send('conf',{...conf,login:login(),th:th()})};
 
 /* The window with pictures. It exists only while it is open. */
@@ -102,12 +103,12 @@ const spaces=()=>{if(mac)win.setVisibleOnAllWorkspaces(true,{visibleOnFullScreen
 const out=()=>conf.on&&!full;
 function setCalm(v){conf.calm=v;spaces();checkFull();save({})}
 function checkFull(){
-  let now=false;if(quns&&conf.calm)try{const s=[0];if(quns(s)===0)now=s[0]>=2&&s[0]<=4}catch{}
+  let now=false;if(askFull&&conf.calm)try{seen=askFull(living()?win.getNativeWindowHandle():null);now=seen.full}catch(e){seen={error:e.message}}
   if(now!==full){full=now;return true}
 }
 function watchFull(){
   if(mac||process.platform!=='win32')return;
-  try{quns=require('koffi').load('shell32.dll').func('int __stdcall SHQueryUserNotificationState(_Out_ int *state)')}catch(e){console.error('Full screen is not noticed:',e.message);return}
+  try{askFull=require('./fullscreen.js')()}catch(e){console.error('Full screen is not noticed:',e.message);return}
   setInterval(()=>{if(conf.on&&conf.calm&&!placing&&checkFull())apply()},2000);
 }
 // for a moment the window takes the clicks, so that one click can put the home down; never for longer than half a minute
@@ -185,8 +186,8 @@ function selfTest(){
     fs.writeFileSync(path.join(TEST,'chooser.png'),(await chooser.webContents.capturePage()).toPNG());
     await chooser.webContents.executeJavaScript('document.querySelector("[data-pet=tabby]").click()');await new Promise(r=>setTimeout(r,300));more.picked=conf.pet;chooser.close();
     const was=login();try{app.setLoginItemSettings({openAtLogin:true});more.login=login();app.setLoginItemSettings({openAtLogin:was})}catch(e){more.login=e.message}
-    more.asks=!!quns;fs.writeFileSync(path.join(TEST,'fullscreen'),'');
-    for(let i=0;i<60&&!full&&!mac;i++)await new Promise(r=>setTimeout(r,250));more.hid=full&&!win.isVisible();
+    more.asks=!!askFull;fs.writeFileSync(path.join(TEST,'fullscreen'),'');
+    for(let i=0;i<60&&!full&&!mac;i++)await new Promise(r=>setTimeout(r,250));more.hid=full&&!win.isVisible();more.seen=seen;
     for(let i=0;i<60&&full;i++)await new Promise(r=>setTimeout(r,250));more.back=win.isVisible();
     fs.writeFileSync(path.join(TEST,'overlay-end.png'),(await win.webContents.capturePage()).toPNG());
     fs.writeFileSync(path.join(TEST,'result.json'),JSON.stringify({version:app.getVersion(),platform:process.platform,arch:process.arch,electron:process.versions.electron,native,hooked,display:display.bounds,tray:!!tray,home:{asked,clicked,...den},more,log},null,1));app.quit();

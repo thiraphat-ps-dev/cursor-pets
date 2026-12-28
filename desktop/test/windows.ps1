@@ -35,8 +35,10 @@ Write-Output 'ok   clicks go to the app only while the home is being placed'
 # something full screen for a few seconds
 for ($i = 0; $i -lt 60 -and -not (Test-Path check/x64/fullscreen); $i++) { Start-Sleep -Milliseconds 500 }
 Save-Screen 'before-fullscreen'
-$film = Start-Process powershell -PassThru -ArgumentList '-NoProfile', '-Command', 'Add-Type -AssemblyName System.Windows.Forms; $f = New-Object System.Windows.Forms.Form; $f.FormBorderStyle = 0; $f.WindowState = 2; $f.TopMost = $true; $f.BackColor = 0; $t = New-Object System.Windows.Forms.Timer; $t.Interval = 7000; $t.Add_Tick({ $f.Close() }); $t.Start(); $f.Add_Shown({ $f.Activate() }); $f.ShowDialog()'
-Start-Sleep -Seconds 6; Save-Screen 'fullscreen'
+$film = Start-Process powershell -PassThru -ArgumentList '-NoProfile', '-Command', 'Add-Type -AssemblyName System.Windows.Forms; $f = New-Object System.Windows.Forms.Form; $f.FormBorderStyle = 0; $f.WindowState = 2; $f.TopMost = $true; $f.BackColor = 0; $t = New-Object System.Windows.Forms.Timer; $t.Interval = 9000; $t.Add_Tick({ $f.Close() }); $t.Start(); $f.Add_Shown({ $f.Activate() }); $f.ShowDialog()'
+Start-Sleep -Seconds 4
+[Test.Mouse]::SetCursorPos(300, 300) | Out-Null; [Test.Mouse]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 80; [Test.Mouse]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero)
+Start-Sleep -Seconds 3; Save-Screen 'fullscreen'
 if (-not $p.WaitForExit(40000)) { $p.Kill(); throw 'The app did not finish' }
 node test/verify.mjs check/x64/result.json
 if ($LASTEXITCODE) { exit $LASTEXITCODE }
