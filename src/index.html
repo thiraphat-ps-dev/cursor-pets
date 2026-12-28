@@ -225,7 +225,7 @@ function kin(T){
   requestAnimationFrame(()=>{for(const b of document.querySelectorAll('#pets [aria-pressed=true],#kin [aria-pressed=true]')){const r=b.parentNode,p=r.getBoundingClientRect(),q=b.getBoundingClientRect();if(q.left<p.left||q.right>p.right)r.scrollLeft+=q.left-p.left-(p.width-q.width)/2;if(q.top<p.top||q.bottom>p.bottom)r.scrollTop+=q.top-p.top-2}})
 }
 const bait=()=>{document.documentElement.classList.toggle('bait',$('bait').checked);document.documentElement.style.setProperty('--bait',pointerCss(pilot.pet))};
-const APP='https://github.com/thiraphat-ps-dev/cursor-pets/releases/download/app-v0.1.3/Cursor-Pets-',FILES={arm64:'mac-arm64.dmg',x64:'mac-x64.dmg',win:'windows-setup.exe',ext:'cursor-pets-extension.zip'};
+const APP='https://github.com/thiraphat-ps-dev/cursor-pets/releases/download/app-v0.1.4/Cursor-Pets-',FILES={arm64:'mac-arm64.dmg',x64:'mac-x64.dmg',win:'windows-setup.exe',ext:'cursor-pets-extension.zip'};
 const os=/Android|iPhone|iPad/.test(navigator.userAgent)||navigator.maxTouchPoints>1&&/Mac/.test(navigator.platform)?'':/Mac/.test(navigator.platform)?'mac':/Win/.test(navigator.platform)?'win':'';
 function appWords(T){
   const list=(id,l)=>$(id).replaceChildren(...l.map(x=>{const e=document.createElement('li');e.textContent=x;return e}));list('mac',T.mac);list('win',T.win);list('ext',T.ext);$('close').setAttribute('aria-label',T.close);
