@@ -50,7 +50,7 @@ main .b:not(:hover){background:var(--bg)}
 .friend::after{content:'×';position:absolute;right:7px;top:3px}
 .friend:hover{background:var(--accent);color:var(--on)}
 #den{display:flex;gap:10px;align-items:center}#den canvas{width:76px;height:76px;flex:none}#den .row{flex:1}
-#size button{flex:1;background:var(--card);padding:6px 0}#size button[aria-pressed=true]{background:var(--pick)}
+#size button,#motion button{flex:1;background:var(--card);padding:6px 0}#size button[aria-pressed=true],#motion button[aria-pressed=true]{background:var(--pick)}
 label{display:flex;gap:9px;align-items:center;padding:3px 0;cursor:pointer}
 input[type=checkbox]{accent-color:var(--accent);width:17px;height:17px;margin:0;flex:none}
 #note{color:var(--soft);font-size:13.5px}
@@ -68,6 +68,7 @@ input[type=checkbox]{accent-color:var(--accent);width:17px;height:17px;margin:0;
   <section><b id="palsT"></b><div class="row" id="pals"></div></section>
   <section id="denS"><b id="denT"></b><div id="den"></div></section>
   <section><b id="sizeT"></b><div class="row" id="size"></div></section>
+  <section><b id="motionT"></b><div class="row" id="motion"></div></section>
   <section id="checks"></section>
   <div id="note" role="status"></div>
 </aside>

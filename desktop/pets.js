@@ -2034,12 +2034,12 @@ function createPlay(canvas,pilot,area){
    The host gives a canvas and a size, then reports the pointer. All positions are CSS pixels.
    The canvas is a small box moved with a transform, so a large screen costs nothing. */
 function createPilot(canvas,{size,scale=2,hidden=false,pet='cat',saver=false}){
-  const g=canvas.getContext('2d'),opts={click:true,leap:true,drag:true,wheel:true,shake:true};
+  const g=canvas.getContext('2d'),opts={click:true,leap:true,drag:true,wheel:true,shake:true,eco:false};
   const at=(x,y)=>[x/scale,y/(S*scale)];
   const z=size();let base=scale,id=PETS[pet]?pet:'cat';scale=base*(PETS[id].size||1);
   let cat=PETS[id].make(...at(z.w*.55,z.h*.55));cat.id=id;
   const m={sx:z.w*.55+40,sy:z.h*.55+30,x:0,y:0,vx:0,speed:0,moved:false},last={x:m.sx,y:m.sy};
-  let wear=null,guide=null,down=null,flips=[],dir=0,ext=0,shown=!hidden,on=false,raf=0,timer=0,still=0,pace=0,prev=0,bw=0,ratio=0,skip=0;
+  let wear=null,guide=null,down=null,flips=[],dir=0,ext=0,shown=!hidden,on=false,raf=0,timer=0,still=0,pace=0,lively=0,prev=0,bw=0,ratio=0,skip=0;
   canvas.style.cssText+=';position:fixed;left:0;top:0;right:auto;bottom:auto;margin:0;pointer-events:none;will-change:transform;display:'+(shown?'block':'none');
 
   const show=v=>{if(v!==shown){shown=v;canvas.style.display=v?'block':'none';if(v)wake()}};
@@ -2080,11 +2080,20 @@ function createPilot(canvas,{size,scale=2,hidden=false,pet='cat',saver=false}){
     g.setTransform(r*scale,0,0,r*scale,-ox*r,-oy*r);cat.draw(g);
     canvas.style.transform=`translate(${ox}px,${oy}px)`;
   };
-  /* Saver mode (extension and desktop app). Most of the cost is putting any picture on the screen at all, so draw fewer:
-     60 a second for tricks and fast runs, 30 otherwise, 20 once the hand has rested for twenty seconds, 12 for a pet that
-     sleeps. Nothing runs while hidden. */
-  const BUSY=/leap|roll|dizzy|hang|slash|glide|crouch|fall|drop|stretch/;
-  const pause=()=>guide&&(cat.mode==='sleep'&&cat.mt>1.5||cat.doze)?72:!saver||BUSY.test(cat.mode)||pace>260&&still<2?0:cat.mode==='sleep'||cat.mode==='land'&&!cat.v?72:still>20?46:28;
+  /* Saver mode (extension and desktop app). Most of the cost is putting any picture on the screen at all, so draw fewer
+     when little happens. While the pet or the pointer moves it draws at every refresh (every second one on fast screens),
+     and goes on for a moment after, because a pace that keeps changing looks like stutter. Then 30 a second, 20 once the
+     hand has rested for twenty seconds, 12 for a pet that sleeps. One that never stands still, like the koi, slows down
+     four seconds after the hand. With opts.eco it never goes over an even 30.
+     Nothing runs while hidden. */
+  const BUSY=/leap|roll|dizzy|hang|slash|glide|crouch|fall|drop|stretch|swat|dance|fan|hide/;
+  const pause=now=>{
+    if(guide&&(cat.mode==='sleep'&&cat.mt>1.5||cat.doze))return 72;
+    if(!saver)return 0;
+    if(cat.mode==='sleep'||cat.mode==='land'&&!cat.v)return 72;
+    if(pace>(still<4?6:200)||still<.3||BUSY.test(cat.mode))lively=now;
+    return!opts.eco&&now-lively<400?0:still>20&&now-lively>400?46:28;
+  };
   const frame=now=>{
     raf=0;if(!on||!shown)return;
     // on fast screens drawing at every second refresh is enough
@@ -2092,7 +2101,7 @@ function createPilot(canvas,{size,scale=2,hidden=false,pet='cat',saver=false}){
     const dt=clamp((now-prev)/1000,.001,.1);prev=now;
     still=m.sx===last.x&&m.sy===last.y&&!down?still+dt:0;
     if(saver||guide||!(cat.calm&&still&&(skip=(skip+1)%3))){const x=cat.x,y=cat.y;tick(dt);pace=lerp(pace,Math.hypot(cat.x-x,(cat.y-y)*S)*scale/dt,.3);paint()}else prev-=dt*1000;
-    const gap=pause();if(gap)timer=setTimeout(()=>{timer=0;if(on&&shown)raf=requestAnimationFrame(frame)},gap);else raf=requestAnimationFrame(frame);
+    const gap=pause(now);if(gap)timer=setTimeout(()=>{timer=0;if(on&&shown)raf=requestAnimationFrame(frame)},gap);else raf=requestAnimationFrame(frame);
   };
   return{get cat(){return cat},get scale(){return scale},canvas,guide(f){guide=f;wake(1)},get pet(){return id},m,opts,tick,paint,release,enter,
     move(x,y){if(x!==m.sx||y!==m.sy)wake();move(x,y)},press(x,y){wake(1);press(x,y)},wheel(d){wake(1);wheel(d)},

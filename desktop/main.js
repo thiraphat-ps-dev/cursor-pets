@@ -4,7 +4,7 @@
 const {app,BrowserWindow,Tray,Menu,screen,globalShortcut,ipcMain,nativeImage,systemPreferences,dialog,shell,nativeTheme}=require('electron');
 const fs=require('node:fs'),path=require('node:path');
 const mac=process.platform==='darwin',HOTKEY='CommandOrControl+Alt+C';
-const DEFAULTS={on:true,pet:'cat',scale:1.5,leap:true,drag:true,wheel:true,shake:true,capture:false,wear:{},pals:[],home:null,calm:true};
+const DEFAULTS={on:true,pet:'cat',scale:1.5,leap:true,drag:true,wheel:true,shake:true,capture:false,wear:{},pals:[],home:null,calm:true,eco:false};
 // --self-test=<folder>: run for a few seconds with fixed settings, write down what happened, then quit
 const TEST=(process.argv.find(a=>a.startsWith('--self-test='))||'').slice(12);
 let pets={},clothes={},conf={...DEFAULTS},win=null,tray=null,display=null,ready=false,hooked=false,first=false,waiting=0,placing=0,chooser=null,full=false,askFull=null,seen=null,movedAt=0,poll=0,last={x:NaN,y:NaN};
@@ -82,6 +82,7 @@ function chosen(o){
   else if(typeof o.live==='boolean'&&conf.home)save({home:{...conf.home,live:o.live}});
   else if(typeof o.login==='boolean')setLogin(o.login);
   else if(typeof o.calm==='boolean')setCalm(o.calm);
+  else if(typeof o.eco==='boolean')save({eco:o.eco});
   else if(o.on===true)save({on:true});
 }
 
@@ -129,8 +130,10 @@ function apply(){
   if(out()){win.showInactive();watch()}else{send('hide');win.hide()}
   menu();
 }
-// look at the pointer 60 times a second while it moves, 20 times once it has rested for two seconds
-function watch(){track();poll=setTimeout(watch,Date.now()-movedAt<2000?16:50)}
+/* Look at the pointer 60 times a second while it moves (30 when saving power), 20 times once it has rested for two seconds.
+   Timers on Windows tick every 15.6 ms and round up: asking for 16 gives 31, asking for 10 gives 16. */
+const LOOK=mac?[16,32]:[10,25];
+function watch(){track();poll=setTimeout(watch,Date.now()-movedAt<2000?LOOK[conf.eco?1:0]:50)}
 function track(){
   const p=screen.getCursorScreenPoint();if(p.x===last.x&&p.y===last.y)return;last=p;movedAt=Date.now();
   const d=wanted();if(d.id!==display.id)place(d);
@@ -168,7 +171,15 @@ async function welcome(){
 
 function selfTest(){
   let thrown=false;const log=[],js=c=>win.webContents.executeJavaScript(c),t0=Date.now();let native=false;try{native=!!require('uiohook-napi').uIOhook}catch(e){native=e.message}
+  // how evenly it draws, and what that costs, in both kinds of motion
+  const drew={},gauge=async(name,next)=>{
+    const use=app.getAppMetrics().map(m=>m.type+' '+m.cpu.percentCPUUsage.toFixed(2)).join(', ');
+    const r=await js(`(()=>{const g=(window.T||[]).slice(1).map((t,i)=>t-T[i]).sort((a,b)=>a-b);window.T=[];window.eye||(window.eye=new MutationObserver(()=>T.push(performance.now()))).observe($('cat'),{attributes:true,attributeFilter:['style']});return{pictures:g.length,fps:Math.round(1000*g.length/(g.reduce((a,b)=>a+b,0)||1)),p50:Math.round(g[g.length>>1]),p95:Math.round(g[g.length*.95|0])}})()`).catch(e=>({error:e.message}));
+    if(name)drew[name]={...r,cpu:use};if(next)save({eco:next==='eco'});
+  };
+  const steps=[[3000,'','smooth'],[6000,'smooth','eco'],[9000,'eco','smooth']];
   const timer=setInterval(async()=>{
+    if(steps.length&&Date.now()-t0>steps[0][0])gauge(...steps.shift().slice(1));
     const p=screen.getCursorScreenPoint(),o=await js('({pet:pilot.pet,mode:pilot.cat.mode,shown:pilot.isShown(),x:Math.round(pilot.m.sx),y:Math.round(pilot.m.sy),px:Math.round(pilot.cat.x*3),py:Math.round(pilot.cat.y*3*CursorPets.S),pals:pals.filter(p=>p.pilot.isShown()).length,hat:pals[0]&&pals[0].pilot.wear&&pals[0].pilot.wear.hat,ball:play.on})').catch(e=>({error:e.message}));
     // after the test has scrolled: a pet at play does not roll
     if(!thrown&&Date.now()-t0>10000){thrown=true;send('play','ball')}
@@ -190,7 +201,7 @@ function selfTest(){
     for(let i=0;i<60&&!full&&!mac;i++)await new Promise(r=>setTimeout(r,250));more.hid=full&&!win.isVisible();more.seen=seen;
     for(let i=0;i<60&&full;i++)await new Promise(r=>setTimeout(r,250));more.back=win.isVisible();
     fs.writeFileSync(path.join(TEST,'overlay-end.png'),(await win.webContents.capturePage()).toPNG());
-    fs.writeFileSync(path.join(TEST,'result.json'),JSON.stringify({version:app.getVersion(),platform:process.platform,arch:process.arch,electron:process.versions.electron,native,hooked,display:display.bounds,tray:!!tray,home:{asked,clicked,...den},more,log},null,1));app.quit();
+    fs.writeFileSync(path.join(TEST,'result.json'),JSON.stringify({version:app.getVersion(),platform:process.platform,arch:process.arch,electron:process.versions.electron,native,hooked,display:display.bounds,tray:!!tray,drew,home:{asked,clicked,...den},more,log},null,1));app.quit();
   },300);
 }
 
@@ -222,6 +233,7 @@ function menu(){
     {label:t('Home','บ้าน'),enabled:conf.on&&!!den,submenu:!den?[]:conf.home?[{label:conf.home.live?t('Come with me','มากับฉัน'):t(`Go to the ${den[0]}`,`ไป${den[1]}`),click:()=>save({home:{...conf.home,live:!conf.home.live}})},
       {label:t(`Move the ${den[0]}…`,`ย้าย${den[1]}…`),click:startPlacing},{label:t(`Put the ${den[0]} away`,`เก็บ${den[1]}`),click:()=>save({home:null})}]:[{label:t(`Place the ${den[0]}…`,`วาง${den[1]}…`),click:startPlacing}]},
     {label:t('Size','ขนาด'),submenu:[[1,'S'],[1.5,'M'],[2,'L'],[3,'XL']].map(([v,l])=>({label:l,type:'radio',checked:conf.scale===v,click:()=>save({scale:v})}))},
+    {label:t('Motion','ความลื่น'),submenu:[[false,t('Smooth (60 pictures a second)','ลื่น (60 FPS)')],[true,t('Save power (30 pictures a second)','ประหยัด (30 FPS)')]].map(([v,label])=>({label,type:'radio',checked:conf.eco===v,click:()=>save({eco:v})}))},
     {label:t('Moves','ท่าทาง'),submenu:(pets[conf.pet]?.acts||[]).map(([n,e,h])=>act(t(e,h),n))},
     {label:t('Throw a ball','โยนบอล'),enabled:conf.on,click:()=>send('play','ball')},
     {label:t('Give a snack','ให้ขนม'),enabled:conf.on,click:()=>send('play','snack')},

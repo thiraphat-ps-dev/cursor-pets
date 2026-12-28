@@ -38,6 +38,7 @@ const on={
     pilot.setWear(outfitOf(pilot.pet,c.wear));for(const p of pals)p.pilot.setWear(outfitOf(p.id,c.wear));
     everyone(p=>{if(p.scale!==size*(PETS[p.pet].size||1))p.setScale(size);if(c.on)p.start()});
     for(const k of['leap','drag','wheel','shake'])pilot.opts[k]=c[k];
+    everyone(p=>p.opts.eco=!!c.eco);
     if(came&&pilot.isShown())together();
     if(placing){home.resize();return}
     settle(c.on&&c.here?c.home:null);home.resize();
