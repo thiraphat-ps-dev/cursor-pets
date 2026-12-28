@@ -4,7 +4,7 @@
 const {app,BrowserWindow,Tray,Menu,screen,globalShortcut,ipcMain,nativeImage,systemPreferences,dialog,shell,nativeTheme}=require('electron');
 const fs=require('node:fs'),path=require('node:path');
 const mac=process.platform==='darwin',HOTKEY='CommandOrControl+Alt+C';
-const DEFAULTS={on:true,pet:'cat',scale:1.5,leap:true,drag:true,wheel:true,shake:true,capture:false,wear:{},pals:[],home:null,calm:true,eco:false};
+const DEFAULTS={on:true,pet:'cat',scale:1.5,leap:true,drag:true,wheel:true,shake:true,capture:false,wear:{},pals:[],home:null,calm:true,eco:false,roam:true};
 // --self-test=<folder>: run for a few seconds with fixed settings, write down what happened, then quit
 const TEST=(process.argv.find(a=>a.startsWith('--self-test='))||'').slice(12);
 let pets={},clothes={},conf={...DEFAULTS},win=null,tray=null,display=null,ready=false,hooked=false,first=false,waiting=0,placing=0,chooser=null,full=false,askFull=null,seen=null,movedAt=0,poll=0,last={x:NaN,y:NaN};
@@ -55,7 +55,9 @@ function place(d){display=d;win.setBounds(area(d));send('home');if(conf.on)tell(
 const homeDisplay=()=>screen.getAllDisplays().find(d=>d.id===conf.home.display)||screen.getPrimaryDisplay();
 const living=()=>!!(conf.on&&conf.home&&conf.home.live&&pets[conf.pet]?.home);
 const wanted=()=>!placing&&living()?homeDisplay():screen.getDisplayNearestPoint(screen.getCursorScreenPoint());
-const tell=()=>{send('conf',{...conf,here:!!conf.home&&homeDisplay().id===display.id});if(chooser)chooser.webContents.send('conf',{...conf,login:login(),th:th()})};
+// the part of the display between the menu bar and the taskbar, as shares of its height
+const open=()=>{const b=display.bounds,w=display.workArea||b;return[(w.y-b.y)/b.height,(w.y+w.height-b.y)/b.height]};
+const tell=()=>{send('conf',{...conf,open:open(),here:!!conf.home&&homeDisplay().id===display.id});if(chooser)chooser.webContents.send('conf',{...conf,login:login(),th:th()})};
 
 /* The window with pictures. It exists only while it is open. */
 function choose(){
@@ -83,6 +85,7 @@ function chosen(o){
   else if(typeof o.login==='boolean')setLogin(o.login);
   else if(typeof o.calm==='boolean')setCalm(o.calm);
   else if(typeof o.eco==='boolean')save({eco:o.eco});
+  else if(typeof o.roam==='boolean')save({roam:o.roam});
   else if(o.on===true)save({on:true});
 }
 
@@ -195,7 +198,7 @@ function selfTest(){
     const more={};fs.writeFileSync(path.join(TEST,'overlay.png'),(await win.webContents.capturePage()).toPNG());
     choose();await new Promise(r=>setTimeout(r,4000));more.pictures=await chooser.webContents.executeJavaScript('document.querySelectorAll(".grid button").length').catch(e=>e.message);
     fs.writeFileSync(path.join(TEST,'chooser.png'),(await chooser.webContents.capturePage()).toPNG());
-    await chooser.webContents.executeJavaScript('document.querySelector("[data-pet=tabby]").click()');await new Promise(r=>setTimeout(r,300));more.picked=conf.pet;chooser.close();
+    await chooser.webContents.executeJavaScript('document.querySelector("[data-pet=tabby]").click()');await new Promise(r=>setTimeout(r,300));more.friend=await js('life.doing(pals[0].pilot)').catch(e=>e.message);more.picked=conf.pet;chooser.close();
     const was=login();try{app.setLoginItemSettings({openAtLogin:true});more.login=login();app.setLoginItemSettings({openAtLogin:was})}catch(e){more.login=e.message}
     more.asks=!!askFull;fs.writeFileSync(path.join(TEST,'fullscreen'),'');
     for(let i=0;i<60&&!full&&!mac;i++)await new Promise(r=>setTimeout(r,250));more.hid=full&&!win.isVisible();more.seen=seen;
@@ -238,6 +241,7 @@ function menu(){
     {label:t('Throw a ball','โยนบอล'),enabled:conf.on,click:()=>send('play','ball')},
     {label:t('Give a snack','ให้ขนม'),enabled:conf.on,click:()=>send('play','snack')},
     {type:'separator'},
+    box(t('Wander while the mouse rests','เดินเล่นเองตอนเมาส์นิ่ง'),'roam'),
     box(t('Leap at far clicks','กระโจนเมื่อคลิกไกล'),'leap'),box(t('Hang on while dragging','เกาะเมาส์ตอนลาก'),'drag'),
     box(t('Roll when scrolling','กลิ้งตอนเลื่อนล้อ'),'wheel'),box(t('Get dizzy when shaken','มึนเมื่อเขย่าเมาส์'),'shake'),
     box(t('Show in screenshots','ให้ติดในภาพหน้าจอ'),'capture'),

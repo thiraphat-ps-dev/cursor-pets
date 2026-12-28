@@ -1,12 +1,14 @@
 'use strict';
-const {PETS,GROUPS,WEAR,Homes,createPilot,createPlay,createHome}=CursorPets,box=()=>({w:innerWidth,h:innerHeight}),$=i=>document.getElementById(i);
+const {PETS,GROUPS,WEAR,Homes,createPilot,createPlay,createHome,createLife}=CursorPets,box=()=>({w:innerWidth,h:innerHeight}),$=i=>document.getElementById(i);
 const pilot=createPilot($('cat'),{size:box,scale:1.5,hidden:true,saver:true});
-const play=createPlay($('toy'),pilot,()=>({w:innerWidth,top:0,bottom:innerHeight}));
+// the open part of the screen: between the menu bar and the taskbar
+let open=[0,1];const area=()=>({w:innerWidth,top:open[0]*innerHeight,bottom:open[1]*innerHeight});
+const play=createPlay($('toy'),pilot,area),life=createLife({pilots:()=>[pilot,...pals.map(p=>p.pilot)],area});life.attach(pilot);
 // friends keep to both sides of the pointer
 let pals=[],size=1.5;
 const clampTo=(v,b)=>Math.max(0,Math.min(b,v));
 const together=()=>pals.forEach((p,i)=>p.pilot.move(clampTo(pilot.m.sx+(i?1:-1)*36*size,innerWidth),clampTo(pilot.m.sy+14*size,innerHeight)));
-const invite=id=>{const c=document.createElement('canvas');$('cat').before(c);return{id,canvas:c,pilot:createPilot(c,{size:box,scale:size,pet:id,hidden:true,saver:true})}};
+const invite=id=>{const c=document.createElement('canvas');$('cat').before(c);const p=createPilot(c,{size:box,scale:size,pet:id,hidden:true,saver:true});life.attach(p);return{id,canvas:c,pilot:p}};
 const everyone=f=>[pilot,...pals.map(p=>p.pilot)].forEach(f);
 /* The home. The app keeps where it stands and whether the pet is in; this page only draws it.
    While it is being placed the window takes clicks, and the furniture sticks to the pointer. */
@@ -38,7 +40,7 @@ const on={
     pilot.setWear(outfitOf(pilot.pet,c.wear));for(const p of pals)p.pilot.setWear(outfitOf(p.id,c.wear));
     everyone(p=>{if(p.scale!==size*(PETS[p.pet].size||1))p.setScale(size);if(c.on)p.start()});
     for(const k of['leap','drag','wheel','shake'])pilot.opts[k]=c[k];
-    everyone(p=>p.opts.eco=!!c.eco);
+    everyone(p=>p.opts.eco=!!c.eco);life.on=c.roam!==false;if(Array.isArray(c.open))open=c.open;
     if(came&&pilot.isShown())together();
     if(placing){home.resize();return}
     settle(c.on&&c.here?c.home:null);home.resize();
@@ -52,7 +54,7 @@ const on={
   release:()=>pilot.release(),
   wheel:d=>pilot.wheel(d),
   act(n){play.stop();n==='dance'?everyone(p=>p.act(n)):pilot.act(n)},
-  play(n){if(!pilot.isShown()||placing)return;play.stop();leave();n==='ball'?play.ball(pilot.m.sx,pilot.m.sy):play.snack()},
+  play(n){if(!pilot.isShown()||placing)return;play.stop();leave();if(n==='ball'){play.ball(pilot.m.sx,pilot.m.sy);life.ball(play)}else play.snack()},
   // the window moved to another display: walk in again from its edge
   home(){play.stop();home.remove();everyone(p=>p.hide())},
   hide(){play.stop();home.remove();everyone(p=>{p.hide();p.stop()})}

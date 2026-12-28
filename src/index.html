@@ -121,13 +121,14 @@ body.sheet>:not(canvas){display:none}
     <div id="home"><button id="put"></button><button id="send"></button></div>
     <label><span data-t="size"></span><input id="size" type="range" min="1" max="4" step="0.1" value="2"></label>
     <label><input id="bait" type="checkbox" checked><span data-t="bait"></span></label>
+    <label><input id="roam" type="checkbox" checked><span data-t="roam"></span></label>
     <label><input id="dark" type="checkbox"><span data-t="dark"></span></label>
   </div>
 </div>
 <script src="core/pets.js"></script>
 <script>
 'use strict';
-const {GROUPS,createPlay,WEAR,Homes,createHome,PETS,createPilot,portrait,pointerCss,TAU,S}=CursorPets,$=i=>document.getElementById(i);
+const {GROUPS,createPlay,createLife,WEAR,Homes,createHome,PETS,createPilot,portrait,pointerCss,TAU,S}=CursorPets,$=i=>document.getElementById(i);
 const TEXT={
   en:{get:'Download',close:'Close',app:'The pets walk over your whole desktop, on top of every window. This is a test version: it is free, and not signed with a paid certificate, so your computer warns you the first time.',
     steps:'First-time steps',macT:'Mac app',mac:['Drag Cursor Pets to Applications and open it. Close the warning.','Go to System Settings → Privacy & Security, scroll down and choose Open Anyway.','To let pets react to clicks and scrolling, choose Allow clicks and turn on Cursor Pets under Accessibility. Following works without it.'],
@@ -135,8 +136,8 @@ const TEXT={
     extT:'Chrome or Edge extension',ext:['Unzip the file and keep the folder somewhere it can stay.','Open chrome://extensions (edge://extensions in Edge) and turn on Developer mode.','Choose Load unpacked and pick the cursor-pets-extension folder.','Reload the pages you already had open. Choose a pet from the extension’s icon.'],
     safe:'The app uses the mouse only, ignores key presses, and sends nothing anywhere. To change pets or quit, click the cat icon in the menu bar or system tray.',all:'All versions',
     files:{arm64:['Mac, Apple silicon','M1 or later, macOS 13+'],x64:['Mac, Intel','macOS 13+'],win:['Windows','64-bit'],ext:['Chrome or Edge','Extension, web pages only']},
-    title:'Pick who follows your mouse',size:'Size',dark:'Dark page',bait:'Themed pointer',other:'ไทย',kinds:'Kind',ball:'Throw a ball',snack:'Give a snack',aim:'Set a target',fuel:'Fill it up',pal:'Bring a friend',palNow:'Now pick the friend…',palFull:'Two friends is plenty',pals:'Friends',bye:n=>'Send '+n+' home',anyPet:'Surprise me',fold:'Hide panel',unfold:'Show panel',dress:'Dress up',dressed:'Done',strip:'Take it all off',any:'Surprise me',slot:{hat:'Head',face:'Face',neck:'Neck',body:'Body'},put:n=>/s$/.test(n)?'Add '+n:(/^[aeiou]/.test(n)?'Add an ':'Add a ')+n,away:n=>'Put the '+n+' away',send:n=>'Go to the '+n,call:'Come with me',homeHow:'It lives here now and plays on its own. Drag the pet out, or press Come with me, to take it along. Drag the furniture to move it.',pets:'Groups',
-    quad:'Move and it runs after you. Click nearby for a paw, or far away for a leap. Scroll to roll it, drag to lift it, shake to make it dizzy. Leave it alone and it falls asleep.',
+    title:'Pick who follows your mouse',size:'Size',dark:'Dark page',bait:'Themed pointer',roam:'Wander when I rest',other:'ไทย',kinds:'Kind',ball:'Throw a ball',snack:'Give a snack',aim:'Set a target',fuel:'Fill it up',pal:'Bring a friend',palNow:'Now pick the friend…',palFull:'Two friends is plenty',pals:'Friends',bye:n=>'Send '+n+' home',anyPet:'Surprise me',fold:'Hide panel',unfold:'Show panel',dress:'Dress up',dressed:'Done',strip:'Take it all off',any:'Surprise me',slot:{hat:'Head',face:'Face',neck:'Neck',body:'Body'},put:n=>/s$/.test(n)?'Add '+n:(/^[aeiou]/.test(n)?'Add an ':'Add a ')+n,away:n=>'Put the '+n+' away',send:n=>'Go to the '+n,call:'Come with me',homeHow:'It lives here now and plays on its own. Drag the pet out, or press Come with me, to take it along. Drag the furniture to move it.',pets:'Groups',
+    quad:'Move and it runs after you. Click nearby for a paw, or far away for a leap. Scroll to roll it, drag to lift it, shake to make it dizzy. Leave it alone and it wanders off, sniffs about and finds a place to sleep.',
     ride:'It drives after you with real steering, so give it room to turn. Click for a horn, far away for a jump, scroll for a spin. Drag to lift it. Leave it and it parks.',
     odd:'It has no business moving, but here it comes. Click to say hello, far away for a leap, scroll for a somersault. Drag it, drop it, and see what happens.',
     snake:'It slithers after you along the exact path its head took. Click to make it strike, scroll and it bites its tail and rolls away. Drag to dangle it, then let go.',
@@ -152,8 +153,8 @@ const TEXT={
     extT:'Extension ใน Chrome หรือ Edge',ext:['แตกไฟล์ zip แล้วเก็บโฟลเดอร์ไว้ในที่ที่จะไม่ลบ','เปิด chrome://extensions (ใน Edge คือ edge://extensions) แล้วเปิด Developer mode','กด Load unpacked แล้วเลือกโฟลเดอร์ cursor-pets-extension','โหลดหน้าเว็บที่เปิดค้างไว้ใหม่ แล้วเลือกตัวละครจากไอคอนของ Extension'],
     safe:'แอปใช้แค่เมาส์ ไม่สนใจคีย์บอร์ด และไม่ส่งข้อมูลไปไหน เปลี่ยนตัวหรือปิดแอปได้ที่ไอคอนแมวบนแถบเมนูหรือมุมขวาล่าง',all:'ดูทุกรุ่น',
     files:{arm64:['Mac ชิป Apple','M1 ขึ้นไป, macOS 13+'],x64:['Mac ชิป Intel','macOS 13+'],win:['Windows','64-bit'],ext:['Chrome หรือ Edge','Extension ใช้บนหน้าเว็บ']},
-    title:'เลือกว่าให้อะไรตามเมาส์',size:'ขนาด',dark:'พื้นมืด',bait:'เมาส์ประจำตัว',other:'English',kinds:'ชนิด',ball:'โยนบอล',snack:'ให้ขนม',aim:'ตั้งเป้า',fuel:'เติมน้ำมัน',pal:'ชวนเพื่อน',palNow:'เลือกเพื่อนได้เลย…',palFull:'ชวนได้ 2 ตัว',pals:'เพื่อนที่มาด้วย',bye:n=>'ส่ง'+n+'กลับบ้าน',anyPet:'สุ่มตัว',fold:'พับแผง',unfold:'เปิดแผง',dress:'แต่งตัว',dressed:'เสร็จแล้ว',strip:'ถอดหมด',any:'สุ่มชุดให้',slot:{hat:'หัว',face:'หน้า',neck:'คอ',body:'ตัว'},put:n=>'วาง'+n,away:n=>'เก็บ'+n,send:n=>'ไป'+n,call:'เรียกมาด้วยกัน',homeHow:'ตอนนี้มันอยู่บ้านและเล่นเอง ลากตัวมันออกมา หรือกดเรียกมาด้วยกัน เพื่อพาไปต่อ ลากที่พักเพื่อย้ายที่',pets:'หมวด',
-    quad:'ขยับเมาส์แล้วมันจะวิ่งตาม คลิกใกล้ ๆ ให้ยื่นอุ้งเท้า คลิกไกลให้กระโดด เลื่อนล้อให้กลิ้ง ลากเพื่ออุ้ม เขย่าให้มึน ปล่อยไว้เฉย ๆ เดี๋ยวก็หลับ',
+    title:'เลือกว่าให้อะไรตามเมาส์',size:'ขนาด',dark:'พื้นมืด',roam:'เดินเล่นเองตอนเมาส์นิ่ง',bait:'เมาส์ประจำตัว',other:'English',kinds:'ชนิด',ball:'โยนบอล',snack:'ให้ขนม',aim:'ตั้งเป้า',fuel:'เติมน้ำมัน',pal:'ชวนเพื่อน',palNow:'เลือกเพื่อนได้เลย…',palFull:'ชวนได้ 2 ตัว',pals:'เพื่อนที่มาด้วย',bye:n=>'ส่ง'+n+'กลับบ้าน',anyPet:'สุ่มตัว',fold:'พับแผง',unfold:'เปิดแผง',dress:'แต่งตัว',dressed:'เสร็จแล้ว',strip:'ถอดหมด',any:'สุ่มชุดให้',slot:{hat:'หัว',face:'หน้า',neck:'คอ',body:'ตัว'},put:n=>'วาง'+n,away:n=>'เก็บ'+n,send:n=>'ไป'+n,call:'เรียกมาด้วยกัน',homeHow:'ตอนนี้มันอยู่บ้านและเล่นเอง ลากตัวมันออกมา หรือกดเรียกมาด้วยกัน เพื่อพาไปต่อ ลากที่พักเพื่อย้ายที่',pets:'หมวด',
+    quad:'ขยับเมาส์แล้วมันจะวิ่งตาม คลิกใกล้ ๆ ให้ยื่นอุ้งเท้า คลิกไกลให้กระโดด เลื่อนล้อให้กลิ้ง ลากเพื่ออุ้ม เขย่าให้มึน ปล่อยไว้เฉย ๆ มันจะเดินเล่น ดมนู่นนี่ แล้วหาที่นอนเอง',
     ride:'เลี้ยวแบบมีวงเลี้ยวจริง เผื่อที่ให้มันกลับตัวหน่อย คลิกให้บีบแตร คลิกไกลให้กระโดด เลื่อนล้อให้หมุน ลากเพื่อยกขึ้น ปล่อยไว้จะจอดพัก',
     odd:'ปกติไม่ควรขยับได้ แต่ก็มาแล้ว คลิกให้ทักทาย คลิกไกลให้กระโจน เลื่อนล้อให้ตีลังกา ลองลากแล้วปล่อยดู',
     snake:'เลื้อยตามรอยหัวตัวเองเป๊ะ คลิกให้ฉก เลื่อนล้อแล้วมันจะงับหางกลิ้งเป็นวง ลากเพื่อหิ้ว แล้วลองปล่อยดู',
@@ -179,13 +180,14 @@ pilot.opts.dropped=(x,y)=>{if(!home.kind)return false;if(home.hit(x,y+20)||home.
 /* toys, and up to two friends that walk along */
 const play=createPlay($('toy'),pilot,()=>({w:innerWidth,top:0,bottom:document.querySelector('.ui').getBoundingClientRect().top-6}));
 const ready=()=>{if(home.live){home.call();words()}};
-$('ball').onclick=()=>{const b=$('ball').getBoundingClientRect();ready();play.ball(b.left+b.width/2,b.top)};
+const life=createLife({pilots:()=>[pilot,...pals.map(p=>p.pilot)],area:()=>({w:innerWidth,top:0,bottom:document.querySelector('.ui').getBoundingClientRect().top-6})});life.attach(pilot);
+$('ball').onclick=()=>{const b=$('ball').getBoundingClientRect();ready();play.ball(b.left+b.width/2,b.top);life.ball(play)};
 $('snack').onclick=()=>{ready();play.snack()};
 const pals=[];let asking=false;
 const besides=i=>[(i?1:-1)*36*+$('size').value,14*+$('size').value];
 const together=(x,y)=>pals.forEach((p,i)=>{const o=besides(i);p.pilot.move(clampTo(x+o[0],0,innerWidth),clampTo(y+o[1],0,innerHeight))});
 const savePals=()=>keep.set('pals',JSON.stringify(pals.map(p=>p.id)));
-function invite(id){if(pals.length>1)return;const c=document.createElement('canvas');c.className='pal';$('stage').before(c);const p=createPilot(c,{size:()=>({w:innerWidth,h:innerHeight}),scale:+$('size').value,pet:id,hidden:true,saver:true});p.setWear(outfit(id));pals.push({id,pilot:p,canvas:c});p.start();together(pilot.m.sx,pilot.m.sy);savePals()}
+function invite(id){if(pals.length>1)return;const c=document.createElement('canvas');c.className='pal';$('stage').before(c);const p=createPilot(c,{size:()=>({w:innerWidth,h:innerHeight}),scale:+$('size').value,pet:id,hidden:true,saver:true});p.setWear(outfit(id));life.attach(p);pals.push({id,pilot:p,canvas:c});p.start();together(pilot.m.sx,pilot.m.sy);savePals()}
 function goHome(p){p.pilot.stop();p.canvas.remove();pals.splice(pals.indexOf(p),1);savePals()}
 function friends(){const T=TEXT[lang],full=pals.length>1;$('pal').textContent=full?T.palFull:asking?T.palNow:T.pal;$('pal').disabled=full;$('pal').setAttribute('aria-pressed',asking);$('pals').setAttribute('aria-label',T.pals);
   $('pals').replaceChildren(...pals.map(p=>{const b=document.createElement('button'),c=document.createElement('canvas');c.width=c.height=34*Math.min(3,Math.ceil(devicePixelRatio||1));b.title=T.bye(PETS[p.id][lang]);b.setAttribute('aria-label',b.title);b.append(c);portrait(c,p.id,{fit:1.02,wear:outfit(p.id)});b.onclick=()=>{goHome(p);friends()};return b}))}
@@ -240,6 +242,8 @@ function words(){
   $('acts').replaceChildren(...PETS[id].acts.map(([n,en,th])=>{const b=document.createElement('button');b.textContent=lang==='th'?th:en;b.dataset.act=n;b.onclick=()=>{if(play.on&&n!=='say')play.stop();pilot.act(n);if(n==='dance'||n==='say')pals.forEach((p,i)=>setTimeout(()=>p.pilot.act(n),n==='say'?350*(i+1):0))};return b}));
 }
 if(keep.get('bait')==='0')$('bait').checked=false;
+if(keep.get('roam')==='0')life.on=$('roam').checked=false;
+$('roam').onchange=e=>{life.on=e.target.checked;keep.set('roam',life.on?'1':'0')};
 bait();wearNow();words();
 if(os)$('d'+os).open=true;
 $('bait').onchange=e=>{keep.set('bait',e.target.checked?'1':'0');bait()};
@@ -261,7 +265,7 @@ addEventListener('blur',()=>pilot.release(true));
 addEventListener('wheel',e=>{if(!e.ctrlKey&&!isUI(e))pilot.wheel(e.deltaMode?e.deltaY*30:e.deltaY)},{passive:true});
 pilot.start();
 try{for(const id of JSON.parse(keep.get('pals'))||[])if(PETS[id])invite(id)}catch{}friends();
-window.__pilot=pilot;window.__home=home;window.__play=play;window.__pals=pals;
+window.__pilot=pilot;window.__home=home;window.__play=play;window.__life=life;window.__pals=pals;
 
 /* __sheet('dog','walk,sit') in the console: poses from eight headings, for checking the drawing */
 window.__sheet=(id,only,z=2.35)=>{

@@ -63,7 +63,7 @@ function createPlay(canvas,pilot,area){
     else for(let i=0;i<3;i++){g.beginPath();g.moveTo(0,0);g.arc(0,0,5,i*TAU/3,i*TAU/3+TAU/6);g.fill()}
     g.restore();
   }
-  return{get on(){return!!toy},get toy(){return toy},stop:end,
+  return{get on(){return!!toy},get toy(){return toy},get scale(){return pilot.scale},kick(a,v){if(toy){kick(a,v);toy.wait=.6}},stop:end,
     // thrown from a point on the page to somewhere open
     ball(sx,sy){const id=pilot.pet,k=pilot.scale,[l,t,r,b]=edges(),x=clamp(sx/k,l,r),y=clamp(sy/(S*k),t,b),q=lerp(l,r,.12+Math.random()*.76),w=lerp(t,b,.2+Math.random()*.7),T=.95,fetch=PETS[id].kin==='dog'||FETCH.test(id),wool=PETS[id].kin==='cat';
       begin('ball',x,y,{vx:(q-x)/T,vy:(w-y)/T,vz:142,fetch,wool,look:fetch?['#d8e84a','#d8e84a','#ffffff']:wool?['#ef6f8a','#ef6f8a','#b8405c']:['#ffffff','#e8553f','#ffffff']})},

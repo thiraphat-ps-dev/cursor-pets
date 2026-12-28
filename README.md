@@ -1,8 +1,8 @@
 # Cursor Pets · ตัวตามเมาส์
 
-152 followers for your mouse in twelve groups: cats, dogs, small animals, farm, forest, safari, birds, water and ice, scales and wings, fantasy, vehicles (a steam train that lays its own rails, a tuk-tuk, a flying saucer) and odd things (a runaway toilet roll, a wobbling pudding, a robot vacuum with a kitten on top). In English and Thai.
+155 followers for your mouse in twelve groups: cats, dogs, small animals, farm, forest, safari, birds, water and ice, scales and wings, fantasy, vehicles (a steam train that lays its own rails, a tuk-tuk, a flying saucer) and odd things (a runaway toilet roll, a wobbling pudding, a robot vacuum with a kitten on top). In English and Thai.
 
-Every cat, dog and other animal also has a home on the web page: a cat condo, a dog bed, a running wheel, a pond, a hot spring, a bird stand, a tree house, sunny rocks, an ice floe, a hay bed or a carrot patch. Add it, and the pet lives and plays there on its own until you call it back. You can dress them too: hats, glasses, scarves, shirts, a cape or wings. Each pet remembers its own clothes. Throw a ball, give a snack, make them dance or call out, and bring up to two friends along.
+Every cat, dog and other animal also has a home on the web page: a cat condo, a dog bed, a running wheel, a pond, a hot spring, a bird stand, a tree house, sunny rocks, an ice floe, a hay bed or a carrot patch. Add it, and the pet lives and plays there on its own until you call it back. You can dress them too: hats, glasses, scarves, shirts, a cape or wings. Each pet remembers its own clothes. A duck walks with her ducklings in a row. Throw a ball, give a snack, make them dance or call out, and bring up to two friends along.
 
 **Live:** https://thiraphat-ps-dev.github.io/cursor-pets/
 
@@ -10,7 +10,7 @@ Every cat, dog and other animal also has a home on the web page: a cat condo, a 
 
 Click the picture for the full clip with music.
 
-มีให้เลือก 152 ตัว ทั้งแมว หมา สัตว์ป่า นก มังกร รถไฟ ตุ๊กตุ๊ก ไปจนถึงทิชชู่ที่กลิ้งหนี แต่ละตัวขยับไม่เหมือนกัน
+มีให้เลือก 155 ตัว ทั้งแมว หมา สัตว์ป่า นก มังกร รถไฟ ตุ๊กตุ๊ก ไปจนถึงทิชชู่ที่กลิ้งหนี แต่ละตัวขยับไม่เหมือนกัน
 
 ![Some of the followers: cat, dog, snake, dragon, koi, butterfly, ghost, paper plane, jian and dao](og.png)
 
@@ -26,7 +26,7 @@ Everything is drawn in code on a small canvas. No libraries, no pictures, no net
 | Scroll | Roll, loop or whirl |
 | Drag | Hang from the pointer. With a sword, you hold the grip |
 | Shake | Get dizzy |
-| Wait | Fall asleep, or plant themselves in the ground |
+| Wait | Wander off on their own, sniff, dig, hunt, play tag with a friend, then find a place to sleep. A dog comes back at once; a cat takes its time |
 
 Each one has its own pointer to chase, such as a fish for the cat. A switch brings the normal arrow back.
 

@@ -118,6 +118,8 @@ class Chain{
     // strike at the pointer
     if(this.st>=0){this.st+=dt/.42;if(this.st>.4&&!this.hit){this.hit=true;this.fx.push(fxAt(K.hit||'pow',m.x,m.y,0,K.hit?.6:.28,{r:K.hit==='fire'?4:9}));if(K.onHit)K.onHit(this,m)}if(this.st>=1)this.st=-1}
     this.aimPt=[m.x,m.y,4];
+    // one that carries its head high lowers it to coil, roll or hang
+    if(K.neck)this.nk=(this.nk||0)+((this.mode==='follow'||this.mode==='dizzy'?1:0)-(this.nk||0))*Math.min(1,dt*5);
     const over=dist<14&&m.speed>12&&m.speed<900&&(this.mode==='coil'||this.mode==='sleep');this.pet=clamp(this.pet+(over?dt*2:-dt),0,1.4);
     if(this.pet>.6&&Math.random()<dt*1.6)this.fx.push(fxAt('heart',this.x+(Math.random()-.5)*12,this.y,this.z+9,1.3,{vz:11}));
     this.blink-=dt;if(this.blink<0){this.blink=2+Math.random()*3;this.blinkT=.16}this.blinkT=Math.max(0,this.blinkT-dt);
@@ -129,6 +131,7 @@ class Chain{
 
   draw(g){
     const K=this.K,n=K.n,P=this.pts.map(p=>p.slice());
+    if(this.nk>.01)for(let i=0;i<12;i++)P[i][2]+=K.neck*this.nk*smooth(1-i/12);
     if(this.st>=0){const u=this.st,e=u<.4?smooth(u/.4):1-smooth((u-.4)/.6),q=this.aimPt,d=sub(q,P[0]),l=Math.hypot(...d)||1,r=Math.min(1,34/l,Math.max(0,l-6)/l);for(let i=0;i<9&&i<n;i++)P[i]=add(P[i],d,e*r*Math.pow(1-i/9,1.4))}
     if(this.mode==='dizzy')for(let i=0;i<7&&i<n;i++){const w=1-i/7;P[i]=add(P[i],[Math.cos(this.t*8)*4,Math.sin(this.t*8)*4,2],w)}
     const rad=i=>K.rad(i/n),hd=P[0],ax=headAxes(hd,this.lookA,this.lookP,this.mode==='dizzy'?Math.sin(this.t*8)*.4:0);this.headPos=hd;
@@ -150,8 +153,9 @@ class Chain{
       const p=new Path2D();K.skull(p,ax);g.stroke(p)}
     for(const it of items){
       if(it.draw){it.draw(g);continue}
-      const i=it.seg,r=rad(i+.5);
-      line(i,r*2+1.7,LINE,'butt',0,0,.3);line(i,r*2,K.shade(i),i===n-1?'round':'butt',0,0,r*.22);line(i,r*1.55,K.skin(i),'butt',-.25,-r*.2,r*.22);
+      // a piece that points straight at the viewer has no length on the screen, so it needs a round end to be seen
+      const i=it.seg,r=rad(i+.5),end=Math.hypot(px(P[i])-px(P[i+1]),py(P[i])-py(P[i+1]))<K.seg*.5?'round':'butt';
+      if(end==='butt')line(i,r*2+1.7,LINE,'butt',0,0,.3);line(i,r*2,K.shade(i),i===n-1?'round':end,0,0,r*.22);line(i,r*1.55,K.skin(i),end,-.25,-r*.2,r*.22);
       if(K.shine)line(i,r*.45,K.shine,'butt',-r*.25,-r*.5,.2);
     }
     drawFx(g,this.fx);if(this.mode==='dizzy')stars(g,px(hd),py(hd)-11,this.t,11);

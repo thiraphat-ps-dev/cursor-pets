@@ -37,6 +37,7 @@ function createPilot(canvas,{size,scale=2,hidden=false,pet='cat',saver=false}){
     if(guide)guide(dt,cat,m);
     const n=Math.ceil(dt/.0101);for(let i=0;i<n;i++)cat.update(dt/n,m);
     if(guide)return;
+    if(opts.idle&&!down)opts.idle(m,still);
     const tx=clamp(cat.x,cat.mode==='roll'?0:-60,w/scale+(cat.mode==='roll'?0:60)),ty=cat.mode==='hang'?cat.y:clamp(cat.y,0,h/scale/S);
     if(tx!==cat.x||ty!==cat.y)cat.shift(tx-cat.x,ty-cat.y);
   };
@@ -59,7 +60,7 @@ function createPilot(canvas,{size,scale=2,hidden=false,pet='cat',saver=false}){
     if(guide&&(cat.mode==='sleep'&&cat.mt>1.5||cat.doze))return 72;
     if(!saver)return 0;
     if(cat.mode==='sleep'||cat.mode==='land'&&!cat.v)return 72;
-    if(pace>(still<4?6:200)||still<.3||BUSY.test(cat.mode))lively=now;
+    if(guide&&guide.busy||pace>(still<4?6:guide?30:200)||still<.3||BUSY.test(cat.mode))lively=now;
     return!opts.eco&&now-lively<400?0:still>20&&now-lively>400?46:28;
   };
   const frame=now=>{
@@ -69,20 +70,24 @@ function createPilot(canvas,{size,scale=2,hidden=false,pet='cat',saver=false}){
     const dt=clamp((now-prev)/1000,.001,.1);prev=now;
     still=m.sx===last.x&&m.sy===last.y&&!down?still+dt:0;
     if(saver||guide||!(cat.calm&&still&&(skip=(skip+1)%3))){const x=cat.x,y=cat.y;tick(dt);pace=lerp(pace,Math.hypot(cat.x-x,(cat.y-y)*S)*scale/dt,.3);paint()}else prev-=dt*1000;
+    // whatever asked for a picture meanwhile gets this one
+    cancelAnimationFrame(raf);clearTimeout(timer);raf=timer=0;if(!on||!shown)return;
     const gap=pause(now);if(gap)timer=setTimeout(()=>{timer=0;if(on&&shown)raf=requestAnimationFrame(frame)},gap);else raf=requestAnimationFrame(frame);
   };
-  return{get cat(){return cat},get scale(){return scale},canvas,guide(f){guide=f;wake(1)},get pet(){return id},m,opts,tick,paint,release,enter,
-    move(x,y){if(x!==m.sx||y!==m.sy)wake();move(x,y)},press(x,y){wake(1);press(x,y)},wheel(d){wake(1);wheel(d)},
-    act(n){if(shown){wake(1);cat.act(n,m)}},
+  // a guide may leave something to tidy up; one marked soft gives way to whatever the hand does
+  const lead=f=>{const o=guide;guide=f;if(o&&o!==f&&o.end)o.end();wake(1)},free=()=>{if(guide&&guide.soft)lead(null)};
+  return{get cat(){return cat},get scale(){return scale},canvas,guide:lead,get guided(){return!!guide},get pet(){return id},m,opts,tick,paint,release,enter,
+    move(x,y){if(x!==m.sx||y!==m.sy)wake();move(x,y)},press(x,y){free();wake(1);press(x,y)},wheel(d){free();wake(1);wheel(d)},
+    act(n){if(shown){free();wake(1);cat.act(n,m)}},
     setScale(n){base=n;n*=PETS[id].size||1;const k=scale/n;scale=n;cat.shift(cat.x*(k-1),cat.y*(k-1));wake()},
-    setPet(n){if(!PETS[n]||n===id)return;wake(1);const o=cat,to=base*(PETS[n].size||1),k=scale/to;id=n;scale=to;bw=0;down=null;cat=PETS[n].make(o.x*k,o.y*k);cat.id=n;wear=null;
+    setPet(n){if(!PETS[n]||n===id)return;free();wake(1);const o=cat,to=base*(PETS[n].size||1),k=scale/to;id=n;scale=to;bw=0;down=null;cat=PETS[n].make(o.x*k,o.y*k);cat.id=n;wear=null;
       for(let i=0;i<9;i++){const a=i/9*TAU;cat.fx.push(fxAt('dust',cat.x,cat.y,9,.5,{vx:Math.cos(a)*34,vy:Math.sin(a)*34,vz:8,r:3}))}},
     // clothes: {hat,face,neck,body}, each the name of a thing in WEAR
     setWear(w){wear=cat.wear=w&&Object.values(w).some(Boolean)?w:null;wake(1)},get wear(){return wear},
-    hide(){show(false);down=null;if(cat.mode==='hang')cat.drop(at(0,size().h)[1])},
+    hide(){free();show(false);down=null;if(cat.mode==='hang')cat.drop(at(0,size().h)[1])},
     isShown:()=>shown,
     start(){if(!on){on=true;prev=performance.now();wake()}},
-    stop(){on=false;cancelAnimationFrame(raf);clearTimeout(timer);raf=timer=0}};
+    stop(){free();on=false;cancelAnimationFrame(raf);clearTimeout(timer);raf=timer=0}};
 }
 /* a still picture of one pet, for menus and icons */
 function portrait(canvas,id,{fit=1,seed=1,wear=null,back=false,head=false}={}){
@@ -128,5 +133,5 @@ const BAIT={
 };
 const baitSvg=id=>`<svg xmlns='http://www.w3.org/2000/svg' width='32' height='32'>${BAIT[PETS[id].eats]||BAIT[id]||BAIT[PETS[id].like]||BAIT[PETS[id].kin]}</svg>`;
 const pointerCss=id=>`url("data:image/svg+xml,${encodeURIComponent(baitSvg(id))}") 16 16, auto`;
-root.CursorPets={lang:'en',createPlay,PETS,createPilot,portrait,pointerCss,createHome,Homes,WEAR,GROUPS,TAU,S,C};
+root.CursorPets={lang:'en',createPlay,createLife,PETS,createPilot,portrait,pointerCss,createHome,Homes,WEAR,GROUPS,TAU,S,C};
 })(globalThis);

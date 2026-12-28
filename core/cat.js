@@ -83,11 +83,11 @@ class Quad{
         break;
       case 'follow':{
         const gap=dist-29;
-        want=gap>0?clamp(gap*4.2,0,270):0;if(want<9&&gap<9)want=0;
+        want=gap>0?clamp(gap*4.2,0,this.K.fast||270):0;if(want<9&&gap<9)want=0;
         const err=wrap(aim-this.th);
         if(want>0||Math.abs(err)>1.3)turnTo(aim,9);
         want*=Math.max(.06,Math.cos(clamp(err*1.15,-1.57,1.57)));
-        const was=this.v;this.v+=clamp(want-this.v,-900*dt,420*dt);
+        const was=this.v;this.v+=clamp(want-this.v,-900*dt,(this.K.fast||420)*dt);
         if(was>150&&want<110&&Math.random()<dt*22)this.puff(1,this.legs[2].x,this.legs[2].y);
         if(this.v<3&&this.mt>.5&&(this.still=(this.still||0)+dt)>.55){this.still=0;this.set('sit')}
         if(this.v>=3)this.still=0;

@@ -2,8 +2,8 @@
 /* Choose with pictures. This page only shows the settings and asks the app to change them; the app answers with the new ones. */
 const {PETS,GROUPS,WEAR,Homes,portrait}=CursorPets,$=i=>document.getElementById(i);
 const TEXT={
-  en:{pets:'Followers',wear:'Clothes',find:'Find a follower',none:n=>`Nothing is called “${n}”.`,any:'Surprise me',pals:'Friends',add:'Bring a friend',now:'Now pick the friend…',home:'Home',place:n=>`Place the ${n}`,move:'Move it',go:'Go home',call:'Come with me',away:'Put it away',size:'Size',off:'Take everything off',anyWear:'Pick clothes for me',bye:n=>`Send ${n} home`,slot:{hat:'Head',face:'Face',neck:'Neck',body:'Body'},login:'Open when the computer starts',calm:'Hide while something is full screen',motion:'Motion',smooth:'Smooth 60',eco:'Saver 30',hidden:'The pets are hidden right now.',show:'Show them'},
-  th:{pets:'ตัวละคร',wear:'แต่งตัว',find:'ค้นหาตัวละคร',none:n=>`ไม่มีตัวที่ชื่อ “${n}”`,any:'สุ่มตัวให้หน่อย',pals:'เพื่อน',add:'ชวนเพื่อน',now:'เลือกเพื่อนได้เลย…',home:'บ้าน',place:n=>`วาง${n}`,move:'ย้าย',go:'กลับบ้าน',call:'มากับฉัน',away:'เก็บ',size:'ขนาด',off:'ถอดหมด',anyWear:'สุ่มชุดให้',bye:n=>`ให้${n}กลับบ้าน`,slot:{hat:'หัว',face:'หน้า',neck:'คอ',body:'ตัว'},login:'เปิดเองตอนเปิดเครื่อง',calm:'ซ่อนตอนมีอะไรเต็มจอ',motion:'ความลื่น',smooth:'ลื่น 60',eco:'ประหยัด 30',hidden:'ตอนนี้ซ่อนตัวละครอยู่',show:'แสดง'}
+  en:{pets:'Followers',wear:'Clothes',find:'Find a follower',none:n=>`Nothing is called “${n}”.`,any:'Surprise me',pals:'Friends',add:'Bring a friend',now:'Now pick the friend…',home:'Home',place:n=>`Place the ${n}`,move:'Move it',go:'Go home',call:'Come with me',away:'Put it away',size:'Size',off:'Take everything off',anyWear:'Pick clothes for me',bye:n=>`Send ${n} home`,slot:{hat:'Head',face:'Face',neck:'Neck',body:'Body'},roam:'Wander while the mouse rests',login:'Open when the computer starts',calm:'Hide while something is full screen',motion:'Motion',smooth:'Smooth 60',eco:'Saver 30',hidden:'The pets are hidden right now.',show:'Show them'},
+  th:{pets:'ตัวละคร',wear:'แต่งตัว',find:'ค้นหาตัวละคร',none:n=>`ไม่มีตัวที่ชื่อ “${n}”`,any:'สุ่มตัวให้หน่อย',pals:'เพื่อน',add:'ชวนเพื่อน',now:'เลือกเพื่อนได้เลย…',home:'บ้าน',place:n=>`วาง${n}`,move:'ย้าย',go:'กลับบ้าน',call:'มากับฉัน',away:'เก็บ',size:'ขนาด',off:'ถอดหมด',anyWear:'สุ่มชุดให้',bye:n=>`ให้${n}กลับบ้าน`,slot:{hat:'หัว',face:'หน้า',neck:'คอ',body:'ตัว'},roam:'เดินเล่นเองตอนเมาส์นิ่ง',login:'เปิดเองตอนเปิดเครื่อง',calm:'ซ่อนตอนมีอะไรเต็มจอ',motion:'ความลื่น',smooth:'ลื่น 60',eco:'ประหยัด 30',hidden:'ตอนนี้ซ่อนตัวละครอยู่',show:'แสดง'}
 };
 let conf=null,T=TEXT.en,L='en',group='cat',tab='pets',asking=false,shown='';
 const el=(tag,o={},...kids)=>{const e=Object.assign(document.createElement(tag),o);e.append(...kids);return e};
@@ -53,7 +53,7 @@ function rail(){
 }
 let drawn='';
 function side(){
-  const id=conf.pet,on=outfitOf(id,conf.wear),den=homeOf(id),key=JSON.stringify([id,on,conf.pals,conf.wear,conf.home,conf.on,asking,conf.scale,conf.login,conf.calm,conf.eco]);
+  const id=conf.pet,on=outfitOf(id,conf.wear),den=homeOf(id),key=JSON.stringify([id,on,conf.pals,conf.wear,conf.home,conf.on,asking,conf.scale,conf.login,conf.calm,conf.eco,conf.roam]);
   if(key===drawn)return;drawn=key;
   $('name').textContent=PETS[id][L];$('big').width=316;portrait($('big'),id,{wear:on,fit:1.04});
   const full=conf.pals.length>1;
@@ -66,7 +66,7 @@ function side(){
       el('div',{className:'row'},...(h?[button('b',h.live?T.call:T.go,()=>host.tell({live:!h.live})),button('b',T.move,()=>host.tell({place:true}),{disabled:!conf.on}),button('b',T.away,()=>host.tell({away:true}))]:[button('b',T.place(H[L]),()=>host.tell({place:true}),{disabled:!conf.on})])))}
   $('size').replaceChildren(...[[1,'S'],[1.5,'M'],[2,'L'],[3,'XL']].map(([v,n])=>{const b=button('',n,()=>host.tell({scale:v}));press(b,conf.scale===v);return b}));
   $('motion').replaceChildren(...[false,true].map(v=>{const b=button('',v?T.eco:T.smooth,()=>host.tell({eco:v}));press(b,!!conf.eco===v);return b}));
-  $('checks').replaceChildren(...['login','calm'].map(k=>el('label',{},el('input',{type:'checkbox',checked:!!conf[k],onchange:e=>host.tell({[k]:e.target.checked})}),T[k])));
+  $('checks').replaceChildren(...['roam','login','calm'].map(k=>el('label',{},el('input',{type:'checkbox',checked:!!conf[k],onchange:e=>host.tell({[k]:e.target.checked})}),T[k])));
   $('note').replaceChildren(...(conf.on?[]:[T.hidden+' ',button('b',T.show,()=>host.tell({on:true}))]));
 }
 function update(){

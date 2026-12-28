@@ -121,6 +121,7 @@ body.sheet>:not(canvas){display:none}
     <div id="home"><button id="put"></button><button id="send"></button></div>
     <label><span data-t="size"></span><input id="size" type="range" min="1" max="4" step="0.1" value="2"></label>
     <label><input id="bait" type="checkbox" checked><span data-t="bait"></span></label>
+    <label><input id="roam" type="checkbox" checked><span data-t="roam"></span></label>
     <label><input id="dark" type="checkbox"><span data-t="dark"></span></label>
   </div>
 </div>
@@ -287,11 +288,11 @@ class Quad{
         break;
       case 'follow':{
         const gap=dist-29;
-        want=gap>0?clamp(gap*4.2,0,270):0;if(want<9&&gap<9)want=0;
+        want=gap>0?clamp(gap*4.2,0,this.K.fast||270):0;if(want<9&&gap<9)want=0;
         const err=wrap(aim-this.th);
         if(want>0||Math.abs(err)>1.3)turnTo(aim,9);
         want*=Math.max(.06,Math.cos(clamp(err*1.15,-1.57,1.57)));
-        const was=this.v;this.v+=clamp(want-this.v,-900*dt,420*dt);
+        const was=this.v;this.v+=clamp(want-this.v,-900*dt,(this.K.fast||420)*dt);
         if(was>150&&want<110&&Math.random()<dt*22)this.puff(1,this.legs[2].x,this.legs[2].y);
         if(this.v<3&&this.mt>.5&&(this.still=(this.still||0)+dt)>.55){this.still=0;this.set('sit')}
         if(this.v>=3)this.still=0;
@@ -1048,6 +1049,8 @@ class Chain{
     // strike at the pointer
     if(this.st>=0){this.st+=dt/.42;if(this.st>.4&&!this.hit){this.hit=true;this.fx.push(fxAt(K.hit||'pow',m.x,m.y,0,K.hit?.6:.28,{r:K.hit==='fire'?4:9}));if(K.onHit)K.onHit(this,m)}if(this.st>=1)this.st=-1}
     this.aimPt=[m.x,m.y,4];
+    // one that carries its head high lowers it to coil, roll or hang
+    if(K.neck)this.nk=(this.nk||0)+((this.mode==='follow'||this.mode==='dizzy'?1:0)-(this.nk||0))*Math.min(1,dt*5);
     const over=dist<14&&m.speed>12&&m.speed<900&&(this.mode==='coil'||this.mode==='sleep');this.pet=clamp(this.pet+(over?dt*2:-dt),0,1.4);
     if(this.pet>.6&&Math.random()<dt*1.6)this.fx.push(fxAt('heart',this.x+(Math.random()-.5)*12,this.y,this.z+9,1.3,{vz:11}));
     this.blink-=dt;if(this.blink<0){this.blink=2+Math.random()*3;this.blinkT=.16}this.blinkT=Math.max(0,this.blinkT-dt);
@@ -1059,6 +1062,7 @@ class Chain{
 
   draw(g){
     const K=this.K,n=K.n,P=this.pts.map(p=>p.slice());
+    if(this.nk>.01)for(let i=0;i<12;i++)P[i][2]+=K.neck*this.nk*smooth(1-i/12);
     if(this.st>=0){const u=this.st,e=u<.4?smooth(u/.4):1-smooth((u-.4)/.6),q=this.aimPt,d=sub(q,P[0]),l=Math.hypot(...d)||1,r=Math.min(1,34/l,Math.max(0,l-6)/l);for(let i=0;i<9&&i<n;i++)P[i]=add(P[i],d,e*r*Math.pow(1-i/9,1.4))}
     if(this.mode==='dizzy')for(let i=0;i<7&&i<n;i++){const w=1-i/7;P[i]=add(P[i],[Math.cos(this.t*8)*4,Math.sin(this.t*8)*4,2],w)}
     const rad=i=>K.rad(i/n),hd=P[0],ax=headAxes(hd,this.lookA,this.lookP,this.mode==='dizzy'?Math.sin(this.t*8)*.4:0);this.headPos=hd;
@@ -1080,8 +1084,9 @@ class Chain{
       const p=new Path2D();K.skull(p,ax);g.stroke(p)}
     for(const it of items){
       if(it.draw){it.draw(g);continue}
-      const i=it.seg,r=rad(i+.5);
-      line(i,r*2+1.7,LINE,'butt',0,0,.3);line(i,r*2,K.shade(i),i===n-1?'round':'butt',0,0,r*.22);line(i,r*1.55,K.skin(i),'butt',-.25,-r*.2,r*.22);
+      // a piece that points straight at the viewer has no length on the screen, so it needs a round end to be seen
+      const i=it.seg,r=rad(i+.5),end=Math.hypot(px(P[i])-px(P[i+1]),py(P[i])-py(P[i+1]))<K.seg*.5?'round':'butt';
+      if(end==='butt')line(i,r*2+1.7,LINE,'butt',0,0,.3);line(i,r*2,K.shade(i),i===n-1?'round':end,0,0,r*.22);line(i,r*1.55,K.skin(i),end,-.25,-r*.2,r*.22);
       if(K.shine)line(i,r*.45,K.shine,'butt',-r*.25,-r*.5,.2);
     }
     drawFx(g,this.fx);if(this.mode==='dizzy')stars(g,px(hd),py(hd)-11,this.t,11);
@@ -1883,6 +1888,77 @@ for(const[f,l]of Object.entries({farm:'giraffe elephant hippo rhino camel panda 
 /* and what they say */
 const SAY={cat:['Meow','เหมียว'],dog:['Woof','โฮ่ง'],wild:['Grrr','กรรร'],farm:['Moo','มอ'],small:['Squeak','จี๊ด'],bird:['Tweet','จิ๊บ']},WORDS={kitten:['Mew','แง้ว'],puppy:['Yip','บ๊อก'],chihuahua:['Yap','แบ๊ก'],pomeranian:['Yap','แบ๊ก'],husky:['Awoo','อู้วว'],wolf:['Awoo','บรู๋วว'],fox:['Yip','แอ๊ก'],kitsune:['Kon','คอน'],lion:['Roar','โฮกกก'],tiger:['Roar','โฮกกก'],brownbear:['Roar','โฮกก'],polarbear:['Roar','โฮกก'],cheetah:['Chirp','เจี๊ยว'],elephant:['Toot','แปร๋น'],monkey:['Ooh ooh','เจี๊ยก'],giraffe:['Hmm','ฮืมม'],camel:['Bleh','แบร่'],rhino:['Snort','ฟืด'],hippo:['Honk','ฮึ่ม'],panda:['Baa','แบะ'],koala:['Snore','คร่อก'],crocodile:['Snap','งับ'],pig:['Oink','อู๊ด'],boar:['Oink','อู๊ด'],sheep:['Baa','แบ๊ะ'],goat:['Maa','แมะ'],horse:['Neigh','ฮี้'],zebra:['Neigh','ฮี้'],unicorn:['Neigh','ฮี้'],donkey:['Hee-haw','ฮี้ฮ่อ'],alpaca:['Hum','ฮืมม'],deer:['Eee','ปี๊บ'],reindeer:['Ho ho','โฮะโฮะ'],frog:['Ribbit','อ๊บอ๊บ'],gecko:['Gek-ko','ตุ๊กแก'],seal:['Arf','อ๋อง'],otter:['Eep','อี๊ด'],turtle:['...','...'],axolotl:['Blub','บลุบ'],rabbit:['Sniff','ฟุดฟิด'],lop:['Sniff','ฟุดฟิด'],capybara:['...','...'],duck:['Quack','ก้าบ'],goose:['Honk','แกว๊ก'],rooster:['Cock-a-doodle-doo','เอ้กอี๊เอ้กเอ้ก'],penguin:['Honk','แอ๊ก'],owl:['Hoo','ฮูก'],parrot:['Hello','แก้วจ๋า'],crow:['Caw','กา กา'],flamingo:['Honk','แอ๊ก'],toucan:['Croak','แกร๊ก'],phoenix:['Skree','กี๊ซ'],car:['Beep beep','ปี๊นๆ'],tuktuk:['Tuk tuk tuk','ตุ๊กๆๆ'],bus:['Honk','ปู๊นน'],racer:['Vroom','แว้นน'],train:['Choo choo','ปู๊นๆ'],skytrain:['Mind the gap','โปรดระวังช่องว่าง'],ufo:['Bzzt','วื้ดๆ'],balloon:['Fwoosh','ฟู่'],paper:['Freedom!','อิสระแล้ว'],vacuum:['Vrrr','วืดด'],raincloud:['Boom','เปรี้ยง'],pudding:['Boing','ดึ๋ง'],toast:['Ding','ติ๊ง'],onigiri:['Eat rice','กินข้าวยัง'],cactus:['No hugs','อย่ากอด']};
 for(const id in PETS)PETS[id].say=WORDS[id]||SAY[PETS[id].kin];
+
+/* ---------- a duck and her ducklings ----------
+   One pet, four animals: each duckling has its own legs and walks after the one in front, so the line bends the way
+   a real one does. They keep their own size, so their places are in their own units: page place divided by R. */
+class Brood extends Quad{
+  constructor(x,y,K,k){super(x,y,K);this.R=.6;this.box={w:290,h:250,up:130};
+    this.kids=[0,1,2].map(i=>{const q=new Quad((x-26-i*17)/this.R,y/this.R,k);q.th=.2;q.id='duckling';q.t+=i*1.7;q.plant();return q})}
+  line(){const c=Math.cos(this.th),s=Math.sin(this.th),R=this.R;this.kids.forEach((k,i)=>{const d=25+i*17;k.enter((this.x-c*d)/R,(this.y-s*d)/R,this.th)})}
+  shift(dx,dy){super.shift(dx,dy);for(const k of this.kids)k.shift(dx/this.R,dy/this.R)}
+  enter(x,y,th){super.enter(x,y,th);this.line()}
+  act(n,m){super.act(n,m);if(n==='dance'&&this.dance>0)for(const k of this.kids){k.act('sit',m);k.act('dance',m)}
+    if(n==='say')this.answer=.55;if(n==='swat')this.answer=.3}
+  update(dt,m){super.update(dt,m);const R=this.R,z=this.mode==='sleep'&&this.mt>.9;
+    if(this.answer>0&&(this.answer-=dt)<=0){const k=this.kids[Math.random()*3|0];k.say=1.5}
+    this.kids.forEach((k,i)=>{
+      const o=i?this.kids[i-1]:this,f=i?1:R,ox=o.x/f,oy=o.y/f,q={x:0,y:0,vx:0,speed:0,moved:true};
+      // asleep they lie down around her; otherwise each keeps behind the one in front
+      const S0=[[-15,9],[15,10],[0,17]][i],tx=z?(this.x+S0[0])/R:ox,ty=z?(this.y+S0[1])/R:oy,dx=tx-k.x,dy=ty-k.y,d=Math.hypot(dx,dy)||1,far=d-(z?5:i?27:36);
+      if(d>150){k.shift(dx*(1-150/d),dy*(1-150/d))}
+      if(k.dance>0&&this.dance>0){q.x=k.x;q.y=k.y+31}
+      else if(far>3){if(k.mode==='sleep')k.set('follow');if(k.mode==='sit')k.set('follow');k.still=0;k.dance=0;const l=29+Math.min(far*1.6,130);q.x=k.x+dx/d*l;q.y=k.y+dy/d*l}
+      else{q.moved=!z;const a=z?1.2:Math.atan2(m.y/R-k.y,m.x/R-k.x);q.x=k.x+Math.cos(a)*31;q.y=k.y+Math.sin(a)*31;k.idle=Math.min(k.idle,3);if(z&&k.mode==='sit'&&k.mt>.2+i*.25)k.act('sleep',q)}
+      k.update(dt,q)})}
+  draw(g){const R=this.R,all=[...this.kids.map(k=>({y:k.y*R,k})),{y:this.y-this.alt*.01}].sort((a,b)=>a.y-b.y);
+    for(const a of all)if(a.k){g.save();g.scale(R,R);a.k.draw(g);g.restore()}else super.draw(g)}
+}
+{const K=PETS.duck.make(0,0).K,D={...K,fast:640};
+bird('duckling','Duckling','ลูกเป็ด',{eyeAt:.72,col:{sock:'#f08a2c',sockShade:'#c86613',paw:'#f08a2c'},size:.56,head:1.24,coat:['#ffdf66','#dfb535','#ffeb9c','#ecd062','#ffdf66','#dfb535','#5e430f'],poses:upright({hip:9,ch:10,len:2.4,ahead:2.8,neck:9}),leg:.68,fat:1,fluff:2,tailSeg:.6,eye:EYE(.88,'#170c0a','#3a211a'),wing:['#ffd445','#d6a626'],parts:beak(['#f7a531','#cf7c14'],3.4,1.9,0,1.7)});
+const k={...PETS.duckling.make(0,0).K,fast:D.fast};
+PETS.ducks={...PETS.duck,en:'Duck family',th:'ครอบครัวเป็ด',make:(x,y)=>new Brood(x,y,K,k),home:'none'}}
+PETS.duckling.group=PETS.ducks.group='bird';PETS.duckling.home='pond';PETS.duckling.eats=PETS.ducks.eats=PETS.duck.eats;PETS.duckling.say=['Peep','จิ๊บ'];PETS.ducks.say=PETS.duck.say;
+
+/* ---- naga: the river serpent of Thai temples. It glides on the ground with its head held high ---- */
+const NAGA={...SNAKE,
+  tone:['#23a57d','#0f6a55','#1a8a69','#f4c332','#c98d17','#0b3f35','#ffe9a6','#e2502f'],
+  n:42,seg:2.7,lift:4.6,box:{w:300,h:270,up:165},wave:40,wiggle:.72,fast:200,coil:[16,8.5,8],rise:31,neck:24,headR:6.4,hit:'ripple',
+  rad:u=>u<.06?3.7:u<.4?lerp(4.2,5,(u-.06)/.34):lerp(5,1.1,(u-.4)/.6),
+  skin:i=>i%4===3?'#f4c332':i%2?'#1f9a75':'#25aa82',shade:i=>i%4===3?'#c98d17':'#0f6a55',shine:'rgba(220,255,225,.32)',
+  // breathes water, as the ones on temple stairs do
+  onHit(c,m){const a=c.headPos||c.pts[0];for(let i=0;i<18;i++){const T=.3+Math.random()*.25;c.fx.push(fxAt('bubble',a[0],a[1],a[2],T+.15,{vx:(m.x-a[0])/T+(Math.random()-.5)*36,vy:(m.y-a[1])/T+(Math.random()-.5)*36,vz:(3-a[2])/T+Math.random()*16,r:1+Math.random()*1.7}))}},
+  parts(c,{P,rad,frame,items}){
+    const gold=this.tone[3],goldS=this.tone[4];
+    // small gold flames along the back
+    for(let i=3;i<this.n-4;i+=3){const p=P[i],f=frame(i),r=rad(i),h=lerp(6.4,2.4,i/this.n),up=[0,0,1],a=add(add(p,f.f,2.1),up,r*.7),b=add(add(p,f.f,-2.3),up,r*.7),t=add(add(p,f.f,-4.4),up,r+h),s=blob(a,add(add(p,f.f,1),up,r+h*.7),t,add(add(p,f.f,-1.2),up,r+h*.3),b);
+      items.push({k:depth(p)+r*S*.9,out:s,draw:g=>{g.strokeStyle=LINE;g.lineWidth=.8;g.stroke(s);cel(g,s,gold,goldS,-.3,-.3)}})}
+    {const p=P[this.n],f=frame(this.n),w=Math.sin(c.t*3)*2,t=(l,s)=>add(add(p,f.f,-l),f.r,s),s=blob(add(p,f.f,2),t(5,5),t(9,3+w),t(8,1),t(19,w*1.6),t(8,-2),t(10,-4+w),t(4,-5),add(p,f.f,2));items.push({k:depth(p)+.1,out:s,draw:g=>{g.strokeStyle=LINE;g.lineWidth=.9;g.stroke(s);cel(g,s,gold,goldS,-.4,-.5)}})}
+  },
+  skull(p,ax){const{H,hd}=ax;ball(p,hd,6.7);ball(p,H(1,-2.9,-1.6),4.9);ball(p,H(1,2.9,-1.6),4.9);cone(p,H(4,0,-1.2),5,H(9.4,0,-1.2),3.9);cone(p,H(9.4,0,-.4),3.5,H(12.6,0,2.4),1.5)},
+  head(g,ax,c){
+    const{H,F}=ax,T=this.tone,face=depth(F),w=a=>Math.sin(c.t*2.6+a);
+    const paint=(q,a,b,halo)=>{if(halo){g.strokeStyle='rgba(255,252,244,.8)';g.lineWidth=3.6;g.stroke(q)}g.strokeStyle=LINE;g.lineWidth=1.9;g.stroke(q);cel(g,q,a,b,-.4,-.6)};
+    // the crest: a tall flame that leans back, with a red heart
+    const crest=halo=>{paint(blob(H(5,0,4.6),H(7.5,0,12),H(1.5,w(0)*.6,25+w(1)*.6),H(1,0,16),H(-3,w(1)*.6,20),H(-2.6,0,12.5),H(-8,w(2)*.6,13.5),H(-6,0,7.5),H(-10,w(3)*.5,5.5),H(-6,0,2),H(-4,0,1)),T[3],T[4],halo);
+      const q=blob(H(3.4,0,5.4),H(4.6,0,11),H(1.2,w(0)*.4,18),H(.4,0,11.500),H(-3.4,0,7),H(-1,0,5),H(3.4,0,5.4));g.fillStyle=T[7];g.fill(q)};
+    // ear fins
+    const fin=(s,halo)=>paint(blob(H(1.5,s*4.6,3.4),H(-.5,s*8,8.5),H(-7.5,s*10+w(s)*.8,11),H(-5,s*9,5.5),H(-10,s*10.5+w(s+1)*.6,4.2),H(-6,s*8.5,1.5),H(-8.5,s*9+w(s+2)*.5,-2.2),H(-3.5,s*7,-3),H(.5,s*4.6,-3)),T[3],T[4],halo);
+    const front=depth(ax.R)>0?1:-1;
+    fin(-front,1);if(face>.05)crest(1);
+    const p=new Path2D();this.skull(p,ax);g.strokeStyle=LINE;g.lineWidth=1.1;g.stroke(p);cel(g,p,T[0],T[1],-.6,-1.6);
+    g.save();g.clip(p);ax.on(g,0,-.8,9.4,()=>{g.fillStyle=T[6];g.beginPath();g.ellipse(0,1.5,5,3.2,0,0,TAU);g.fill()},0);
+    // a gold band over the brow
+    ax.on(g,0,.95,6.6,()=>{g.fillStyle=T[3];g.beginPath();g.moveTo(-5,-1.4);g.quadraticCurveTo(0,1.4,5,-1.4);g.quadraticCurveTo(2,1.8,0,5);g.quadraticCurveTo(-2,1.8,-5,-1.4);g.fill()},.05);g.restore();
+    chainEyes(g,ax,c,{a:.68,b:.34,r:7,k:.86,iris:['#c8321f','#ffb347'],lid:T[5]});
+    for(const s of[-1,1])ax.on(g,s*.66,.78,7.2,()=>lines(1.2,T[3],g=>{g.moveTo(-2.6,.5-s*.6);g.lineTo(2.6,.5+s*.6)})(g));
+    ax.on(g,0,-.16,13.2,()=>{g.fillStyle=T[5];for(const s of[-1,1]){g.beginPath();g.ellipse(s*1.500,-1.4,.5,.7,0,0,TAU);g.fill()}lines(.65,T[5],g=>{g.moveTo(-3.4,1.200);g.quadraticCurveTo(0,3.200,3.4,1.200)})(g);g.fillStyle='#fff';for(const s of[-1,1]){g.beginPath();g.moveTo(s*2.7,1.500);g.lineTo(s*2.2,3.500);g.lineTo(s*1.600,2);g.fill()}},0);
+    // the beard
+    if(face>-.2){const q=blob(H(8,1.4,-4.4),H(9,1,-8),H(6.5,w(2)*.8,-11.5),H(6,-1,-7),H(6,-1.4,-4.6),H(7,0,-4),H(8,1.4,-4.4));paint(q,T[3],T[4])}
+    fin(front);if(face<=.05)crest();
+  }
+};
+PETS.naga={en:'Naga',th:'พญานาค',like:'snake',group:'magic',home:PETS.snake.home,eats:PETS.snake.eats,make:(x,y)=>new Chain(x,y,NAGA),acts:[['swat','Spray water','พ่นน้ำ'],...PETS.snake.acts.slice(1)]};
 /* ---------- homes: a place on the page where a pet lives instead of following the pointer ----------
    Furniture is a still picture, drawn once. The pet keeps its own poses; the home only tells it where
    to look, where to jump and when to sleep. Units are those of the pet, so a big dog gets a big bed.
@@ -2151,11 +2227,148 @@ function createPlay(canvas,pilot,area){
     else for(let i=0;i<3;i++){g.beginPath();g.moveTo(0,0);g.arc(0,0,5,i*TAU/3,i*TAU/3+TAU/6);g.fill()}
     g.restore();
   }
-  return{get on(){return!!toy},get toy(){return toy},stop:end,
+  return{get on(){return!!toy},get toy(){return toy},get scale(){return pilot.scale},kick(a,v){if(toy){kick(a,v);toy.wait=.6}},stop:end,
     // thrown from a point on the page to somewhere open
     ball(sx,sy){const id=pilot.pet,k=pilot.scale,[l,t,r,b]=edges(),x=clamp(sx/k,l,r),y=clamp(sy/(S*k),t,b),q=lerp(l,r,.12+Math.random()*.76),w=lerp(t,b,.2+Math.random()*.7),T=.95,fetch=PETS[id].kin==='dog'||FETCH.test(id),wool=PETS[id].kin==='cat';
       begin('ball',x,y,{vx:(q-x)/T,vy:(w-y)/T,vz:142,fetch,wool,look:fetch?['#d8e84a','#d8e84a','#ffffff']:wool?['#ef6f8a','#ef6f8a','#b8405c']:['#ffffff','#e8553f','#ffffff']})},
     snack(){const c=pilot.cat,[x,y]=place(c),[l,t,r,b]=edges();let q=x,w=y;for(let i=0;i<12;i++){const a=Math.random()*TAU,d=65+Math.random()*50;q=clamp(x+Math.cos(a)*d,l,r);w=clamp(y+Math.sin(a)*d,t,b);if(Math.hypot(q-x,w-y)>45)break}begin('snack',q,w,{z:34})}};
+}
+/* ---------- a life of its own ----------
+   While the hand rests, a pet strolls, sniffs, hunts something small, plays with a friend, or finds a place to sleep, and
+   comes back when the hand moves. It uses the pilot's guide hook: the pet follows a pointer that is not there.
+   Each time it does a few things and then stops, so a computer left alone costs no more than a sleeping pet. */
+const TEMPER={
+  // after: seconds of rest before it sets off; walk: its pace; wait: how long it pretends not to notice the hand
+  cat:{after:7,walk:52,wait:[.4,1.5],likes:['stroll','sniff','look','groom','hunt','hunt']},
+  dog:{after:6,walk:84,wait:[0,0],likes:['stroll','sniff','sniff','dig','tail','look']},
+  small:{after:5,walk:130,wait:[0,.25],likes:['stroll','stroll','nibble','look','groom']},
+  bird:{after:6,walk:58,wait:[.1,.4],likes:['stroll','peck','peck','look','groom']},
+  farm:{after:8,walk:44,wait:[.1,.6],likes:['stroll','graze','graze','look']},
+  wild:{after:8,walk:60,wait:[.1,.6],likes:['stroll','sniff','look','groom','hunt']},
+  slow:{after:9,walk:22,wait:[.3,1],likes:['stroll','look','graze']},
+  other:{after:8,walk:70,wait:[0,.3],likes:['stroll','stroll','rest','trick']}
+};
+const SLOW=/^(turtle|koala|capybara|hippo|elephant|panda|camel)$/,FLIES=/^(parrot|owl|crow|toucan|flamingo|goose|duck|phoenix)$/;
+const temperOf=(id,c)=>TEMPER[!(c instanceof Quad)?'other':SLOW.test(id)?'slow':PETS[id].kin]||TEMPER.wild;
+function createLife({pilots,area}){
+  const mind=new WeakMap,rnd=(a,b)=>a+Math.random()*(b-a),any=l=>l[Math.random()*l.length|0];let on=true;
+  const heart=c=>{const h=c.headPos||[c.x,c.y,14];c.fx.push(fxAt('heart',h[0],h[1],h[2]+9,1.3,{vz:11}))};
+  const edges=p=>{const k=p.scale,a=area();return[24,a.top/(k*S)+38,Math.max(30,a.w/k-24),Math.max(44,a.bottom/(k*S)-5)]};
+  const inside=(p,x,y)=>{const[l,t,r,b]=edges(p);return[clamp(x,l,r),clamp(y,t,b)]};
+  // somewhere to go: not far from the hand, but not on it either
+  const somewhere=(me,near,far)=>{const c=me.c;let q=[c.x,c.y];for(let i=0;i<14;i++){const a=Math.random()*TAU,d=rnd(near,far);q=inside(me.p,c.x+Math.cos(a)*d,c.y+Math.sin(a)*d);
+    if(Math.hypot(q[0]-c.x,q[1]-c.y)>near*.7&&Math.hypot(q[0]-me.hx,q[1]-me.hy)>34&&Math.hypot(q[0]-me.hx,q[1]-me.hy)<270)break}return q};
+  const face=(c,m,a,d=31)=>{m.x=c.x+Math.cos(a)*d;m.y=c.y+Math.sin(a)*d};
+  const ready=c=>{if(c.mode==='sleep')c.set('stretch');return c.mode==='follow'||c.mode==='sit'};
+  /* one step towards a place, at a chosen pace; true once it is there */
+  const walk=(me,m,x,y,v,stop=9)=>{
+    const c=me.c,dx=x-c.x,dy=y-c.y,d=Math.hypot(dx,dy)||1;me.busy=true;
+    if(c instanceof Quad){
+      if(d<stop){face(c,m,c.th);return true}if(!ready(c)){face(c,m,c.th);return false}
+      c.groomT=0;c.set('follow');c.still=0;const lead=29+v/4.2;m.x=c.x+dx/d*lead;m.y=c.y+dy/d*lead;m.moved=true;return false}
+    // the others keep their own distance to a pointer, so it is held a little ahead of them
+    const K=c.K||{};let lead=1e9,end=60;
+    if(c instanceof Chain){if(!K.fly){lead=22+v/3.4;end=30}else end=K.orbit*2.2}
+    else if(c instanceof Thing){const s=K.stop||(K.move==='hop'?30:36);lead=s+(K.move==='drive'?24:44);end=s+14}
+    else if(c instanceof Blade){lead=62;end=48}else if(c instanceof Butterfly){lead=34;end=36}else if(c instanceof Ghost){lead=62;end=50}
+    const l=Math.min(d,lead);m.x=c.x+dx/d*l;m.y=c.y+dy/d*l;m.moved=true;me.at=[x,y];return d<end};
+  const keep=(me,m)=>{if(me.at){m.x=me.at[0];m.y=me.at[1]}else{me.at=[m.x,m.y]}};
+  const still=(me,m,a)=>{me.c instanceof Quad?face(me.c,m,a??me.c.th):keep(me,m)};
+
+  /* what there is to do. Each entry prepares one job; the job runs until it returns true. */
+  const DO={
+    stroll:(me,q=somewhere(me,70,190))=>J=>walk(me,J.m,...q,me.T.walk)||J.t>9,
+    look:(me,T=rnd(1.8,3.6))=>J=>{if((J.n=(J.n||0)-J.dt)<0){J.n=rnd(.7,1.5);J.a=rnd(.35,2.8)}still(me,J.m,J.a);return J.t>T},
+    rest:(me,T=rnd(2,4))=>J=>{keep(me,J.m);return J.t>T},
+    // nose to the ground
+    sniff:(me,q=somewhere(me,40,95))=>J=>{const c=me.c,there=J.there||=walk(me,J.m,...q,me.T.walk*.5);if(there){J.w=(J.w||0)+J.dt;still(me,J.m)}c.nod=clamp(J.t*3,0,1)*(.62+Math.sin(J.t*7)*.16);return J.w>1||J.t>7},
+    graze:(me,T=rnd(2.4,4.5))=>J=>{still(me,J.m);me.c.nod=J.t>.4&&J.t<T-.3?.9+Math.sin(J.t*4)*.12:0;return J.t>T},
+    nibble:(me,T=rnd(1.6,2.6))=>J=>{still(me,J.m);me.c.nod=J.t>.3&&J.t<T-.2?.6+Math.sin(J.t*17)*.12:0;return J.t>T},
+    peck:(me,T=rnd(1.6,3))=>J=>{still(me,J.m);me.c.nod=J.t>.4&&J.t<T-.2&&Math.sin(J.t*6)>-.2?Math.abs(Math.sin(J.t*11)):0;return J.t>T},
+    dig:me=>J=>{const c=me.c;me.busy=true;still(me,J.m);if(!ready(c))return false;c.nod=J.t>.3&&J.t<2?.85+Math.sin(J.t*16)*.2:0;
+      if(J.t>.4&&J.t<2&&Math.random()<J.dt*16)c.fx.push(fxAt('dust',c.x+Math.cos(c.th)*13,c.y+Math.sin(c.th)*13,1,.5,{vx:-Math.cos(c.th)*36+rnd(-14,14),vy:-Math.sin(c.th)*36+rnd(-14,14),vz:16,r:rnd(1.4,2.6)}));if(J.t>2.2&&Math.random()<.4)c.say=1.5;return J.t>2.2},
+    // round and round after its own tail
+    tail:(me,T=rnd(1.3,2.3),dir=any([-1,1]))=>J=>{const c=me.c;me.busy=true;if(!ready(c)){still(me,J.m);return false}J.a??=c.th;J.r=(J.r||0)+J.dt;c.set('follow');c.still=0;face(c,J.m,J.a+dir*J.r*5.4);J.m.moved=true;return J.r>T},
+    groom:me=>J=>{const c=me.c;still(me,J.m);if(c.mode==='sit'&&!J.on){J.on=J.t;c.groomT=2.8}return J.on&&J.t>J.on+3||J.t>6},
+    // something small glitters; creep up and pounce
+    hunt:(me,a=Math.random()*TAU)=>{const c=me.c,b=inside(me.p,c.x+Math.cos(a)*110,c.y+Math.sin(a)*110);return J=>{
+      me.busy=true;if((J.n=(J.n||0)-J.dt)<0&&!J.hit){J.n=.2;if(Math.hypot(b[0]-c.x,b[1]-c.y)<78)c.fx.push(fxAt('spark',b[0]+rnd(-3,3),b[1]+rnd(-2,2),5,.4,{vz:6,r:1.5,c:'#f2b632'}))}
+      if(!J.go){if(walk(me,J.m,...b,me.T.walk*.7,66)){J.go=1;J.on=J.t}else return J.t>6;}
+      J.m.x=b[0];J.m.y=b[1];if(J.go===1){if(J.t<J.on+.5){face(c,J.m,Math.atan2(b[1]-c.y,b[0]-c.x));return false}if(!ready(c))return J.t>8;c.goal=null;c.set('crouch');J.go=2;return false}
+      if(c.mode==='leap')J.hit=true;return J.hit&&c.mode!=='leap'&&!c.sw||J.t>10}},
+    // a short flight, more often than not down to the edge of the screen
+    fly:me=>{const c=me.c,[l,,r,b]=edges(me.p);let q=Math.random()<.6?[clamp(c.x+rnd(-230,230),l,r),b]:somewhere(me,130,240);return J=>{
+      me.busy=true;if(!J.on){still(me,J.m);if(!ready(c))return J.t>3;const d=Math.hypot(q[0]-c.x,q[1]-c.y);if(d<40)return true;J.on=true;c.sw=null;c.groomT=0;c.lp={x0:c.x,y0:c.y,x1:q[0],y1:q[1],T:.6+Math.min(d,420)*.0038,h:26+Math.min(d,300)*.09};c.th=Math.atan2(q[1]-c.y,q[0]-c.x);c.flap=1;c.set('leap')}
+      if(c.mode==='leap'){c.flap=1;return false}c.sw=null;c.flap=0;return true}},
+    trick:me=>J=>{keep(me,J.m);me.busy=true;if(!J.on){J.on=true;const l=PETS[me.p.pet].acts.map(a=>a[0]).filter(n=>/^(swat|roll|fan)$/.test(n));if(l.length)me.c.act(any(l),J.m)}return J.t>2.4},
+    nap:(me,T=rnd(240,400))=>J=>{const c=me.c;if(!J.on){J.on=1;still(me,J.m,c instanceof Quad?c.th:0);J.q=[J.m.x,J.m.y];if(!PETS[me.p.pet].acts.some(a=>a[0]==='sleep'))return true;c.act('sleep',J.m)}
+      J.m.x=J.q[0];J.m.y=J.q[1];c.idle=30;if(J.t>2&&c.mode!=='sleep')return true;if(J.t>T){me.left=2;return true}return false}
+  };
+  /* with a friend. Both hold the same record; when one of them leaves, the other is free as well. */
+  const where=me=>[me.c.x*me.p.scale,me.c.y*me.p.scale];
+  const gap=D=>17*(D.a.p.scale+D.b.p.scale);
+  const other=(D,me)=>D.a===me?D.b:D.a;
+  const between=(D)=>{const a=where(D.a),b=where(D.b);return Math.hypot(a[0]-b[0],a[1]-b[1])};
+  const toward=(me,o)=>{const a=where(me),b=where(o);return Math.atan2(b[1]-a[1],b[0]-a[0])};
+  const DUO={
+    // tag: whoever is caught does the chasing
+    chase:D=>me=>J=>{const o=other(D,me),c=me.c,k=me.p.scale;if(D.a===me)D.t+=J.dt;me.busy=true;
+      if(D.t>7){if(!J.end){J.end=J.t;if(D.a===me)heart(c)}still(me,J.m,toward(me,o));return J.t>J.end+1.2}
+      if(D.it===me){const q=where(o),near=between(D)<gap(D);walk(me,J.m,q[0]/k,q[1]/k,near?40:165);if(near&&D.t-D.tag>1.2){D.tag=D.t;D.it=o;if(!c.sw&&c.ground())c.startSwat({x:q[0]/k,y:q[1]/k})}}
+      else{if(!J.q||walk(me,J.m,...J.q,D.t-D.tag<.5?200:140,24)){const q=where(o);for(let i=0;i<8;i++){J.q=somewhere(me,90,200);if(Math.hypot(J.q[0]*k-q[0],J.q[1]*k-q[1])>130*k)break}}}
+      return false},
+    greet:D=>me=>J=>{const o=other(D,me),c=me.c,k=me.p.scale,q=where(o);
+      if(!D.met){if(between(D)<gap(D)*1.05||J.t>6){D.met=true}else{D.a===me?still(me,J.m,toward(me,o)):walk(me,J.m,q[0]/k,q[1]/k,me.T.walk*1.2);return false}}
+      J.w=(J.w||0)+J.dt;still(me,J.m,toward(me,o));c.nod=J.w>.4&&J.w<1.5?.35+Math.sin(J.w*9)*.2:0;if(J.w>1&&!J.on){J.on=true;heart(c)}return J.w>2.4},
+    // asleep side by side
+    cuddle:D=>me=>J=>{const o=other(D,me),k=me.p.scale;
+      if(!D.met){if(D.a===me){D.x??=(where(me)[0]>area().w/2?-1:1);still(me,J.m,1.2)}else if(D.x&&walk(me,J.m,(where(o)[0]+D.x*gap(D)*.86)/k,where(o)[1]/k+2,me.T.walk*1.2)||J.t>9)D.met=true;return false}
+      if(!J.nap){J.nap=DO.nap(me,D.T);heart(me.c);J.t=0}return J.nap(J)}
+  };
+  const pairUp=me=>{
+    if(!(me.c instanceof Quad))return false;
+    const o=pilots().map(p=>mind.get(p)?.me).find(o=>o&&o!==me&&!o.gone&&!o.D&&o.c instanceof Quad&&o.c.mode!=='sleep');if(!o||Math.random()>(me.left<1?.8:.5))return false;
+    const D={a:me,b:o,it:any([me,o]),t:0,tag:0,T:rnd(240,400)},f=DUO[me.left<1?'cuddle':any(['chase','chase','greet'])](D);
+    for(const w of[me,o]){w.D=D;w.c.nod=w.c.flap=0;w.queue=[];w.job={t:0,run:f(w)}}return true};
+  const next=me=>{
+    if(me.queue.length)return me.queue.shift();
+    if(me.left--<=0)return me.slept||Math.random()<.5?null:(me.slept=true,DO.nap(me));
+    let n=any(me.T.likes);if(me.c instanceof Quad&&FLIES.test(me.p.pet)&&Math.random()<.35)n='fly';
+    // walk somewhere, then do it there
+    if(me.c instanceof Quad){if(!/stroll|sniff|hunt|fly/.test(n)&&Math.random()<.6){me.queue.push(DO[n](me));return DO.stroll(me)}if(n!=='look')me.queue.push(DO.look(me))}else if(n==='stroll')me.queue.push(DO.rest(me));
+    return DO[n](me)};
+
+  function start(p,m){
+    const c=p.cat,k=p.scale,T=temperOf(p.pet,c),me={p,c,T,hx:m.x,hy:m.y,left:2+Math.random()*3|0,queue:[],job:null,D:null,wait:null,at:null,busy:false,gone:false,slept:false};mind.get(p).me=me;me.queue.push(DO.stroll(me));
+    const g=(dt,cat,m)=>{
+      if(cat!==c||p.scale!==k||!on||!p.isShown()||c.mode==='hang'){p.guide(null);return}
+      if(m.moved&&me.wait===null)me.wait=rnd(...T.wait);
+      if(me.wait!==null&&(me.wait-=dt)<=0){p.guide(null);if(T===TEMPER.dog&&Math.hypot(m.x-c.x,m.y-c.y)>120&&Math.random()<.4)c.say=1.5;return}
+      m.moved=false;m.speed=0;me.busy=false;c.nod=0;c.idle=c instanceof Quad?0:Math.min(c.idle,5);
+      if(me.D&&(me.D.a.gone||me.D.b.gone)){me.D=me.job=null}
+      if(!me.job&&!(me.left>=0&&!me.queue.length&&pairUp(me))){const run=next(me);if(!run){p.guide(null);return}me.job={t:0,run}}
+      const J=me.job;J.t+=dt;J.dt=dt;J.m=m;if(J.run(J)){if(me.job===J)me.job=null;me.D=null;c.nod=c.flap=0}
+      g.busy=me.busy};
+    g.soft=true;g.end=()=>{me.gone=true;c.nod=c.flap=0;c.idle=0;mind.get(p).me=null};
+    p.guide(g)}
+
+  /* friends run for the ball too, and may get a kick in first */
+  function ball(play){
+    pilots().slice(1).forEach((p,i)=>{const c=p.cat,k=p.scale;if(!p.isShown()||c.mode==='hang')return;const me={p,c};let cool=1.2,kicks=0;
+      const g=(dt,cat,m)=>{const t=play.toy;if(!t||t.st==='done'||cat!==c||p.scale!==k||c.mode==='hang'){p.guide(null);return}
+        const q=play.scale/k,x=t.x*q,y=t.y*q,d=Math.hypot(x-c.x,y-c.y);cool-=dt;c.nod=0;m.moved=false;
+        walk(me,m,x+(i?16:-16),y+6,t.st==='carry'?90:190,14);g.busy=true;
+        if(d<30&&t.st==='fly'&&t.z<8&&Math.hypot(t.vx,t.vy)<80&&cool<0&&kicks<2){kicks++;cool=2;m.x=x;m.y=y;if(c instanceof Quad){if(!c.sw&&c.ground())c.startSwat(m)}else c.act('swat',m);play.kick(Math.atan2(y-c.y,x-c.x)+rnd(-.6,.6),rnd(110,160))}};
+      g.end=()=>{c.idle=0};p.guide(g)})}
+
+  return{
+    ball,get on(){return on},set on(v){on=v},
+    doing:p=>{const me=mind.get(p)?.me;return me?me.D?'together':me.job?'busy':'on':null},
+    // watch one pilot. It asks on every picture it draws anyway, so waiting costs nothing.
+    attach(p){mind.set(p,{me:null,at:null,was:0});
+      p.opts.idle=(m,rest)=>{const s=mind.get(p);if(rest<s.was)s.at=null;s.was=rest;s.at??=temperOf(p.pet,p.cat).after+Math.random()*2.5;
+        if(!on||rest<s.at||p.cat.mode==='hang')return;s.at=rest+rnd(240,400);start(p,m)}}
+  };
 }
 /* ---------- pilot: turns pointer events into pet behaviour, on any host ----------
    The host gives a canvas and a size, then reports the pointer. All positions are CSS pixels.
@@ -2196,6 +2409,7 @@ function createPilot(canvas,{size,scale=2,hidden=false,pet='cat',saver=false}){
     if(guide)guide(dt,cat,m);
     const n=Math.ceil(dt/.0101);for(let i=0;i<n;i++)cat.update(dt/n,m);
     if(guide)return;
+    if(opts.idle&&!down)opts.idle(m,still);
     const tx=clamp(cat.x,cat.mode==='roll'?0:-60,w/scale+(cat.mode==='roll'?0:60)),ty=cat.mode==='hang'?cat.y:clamp(cat.y,0,h/scale/S);
     if(tx!==cat.x||ty!==cat.y)cat.shift(tx-cat.x,ty-cat.y);
   };
@@ -2218,7 +2432,7 @@ function createPilot(canvas,{size,scale=2,hidden=false,pet='cat',saver=false}){
     if(guide&&(cat.mode==='sleep'&&cat.mt>1.5||cat.doze))return 72;
     if(!saver)return 0;
     if(cat.mode==='sleep'||cat.mode==='land'&&!cat.v)return 72;
-    if(pace>(still<4?6:200)||still<.3||BUSY.test(cat.mode))lively=now;
+    if(guide&&guide.busy||pace>(still<4?6:guide?30:200)||still<.3||BUSY.test(cat.mode))lively=now;
     return!opts.eco&&now-lively<400?0:still>20&&now-lively>400?46:28;
   };
   const frame=now=>{
@@ -2228,20 +2442,24 @@ function createPilot(canvas,{size,scale=2,hidden=false,pet='cat',saver=false}){
     const dt=clamp((now-prev)/1000,.001,.1);prev=now;
     still=m.sx===last.x&&m.sy===last.y&&!down?still+dt:0;
     if(saver||guide||!(cat.calm&&still&&(skip=(skip+1)%3))){const x=cat.x,y=cat.y;tick(dt);pace=lerp(pace,Math.hypot(cat.x-x,(cat.y-y)*S)*scale/dt,.3);paint()}else prev-=dt*1000;
+    // whatever asked for a picture meanwhile gets this one
+    cancelAnimationFrame(raf);clearTimeout(timer);raf=timer=0;if(!on||!shown)return;
     const gap=pause(now);if(gap)timer=setTimeout(()=>{timer=0;if(on&&shown)raf=requestAnimationFrame(frame)},gap);else raf=requestAnimationFrame(frame);
   };
-  return{get cat(){return cat},get scale(){return scale},canvas,guide(f){guide=f;wake(1)},get pet(){return id},m,opts,tick,paint,release,enter,
-    move(x,y){if(x!==m.sx||y!==m.sy)wake();move(x,y)},press(x,y){wake(1);press(x,y)},wheel(d){wake(1);wheel(d)},
-    act(n){if(shown){wake(1);cat.act(n,m)}},
+  // a guide may leave something to tidy up; one marked soft gives way to whatever the hand does
+  const lead=f=>{const o=guide;guide=f;if(o&&o!==f&&o.end)o.end();wake(1)},free=()=>{if(guide&&guide.soft)lead(null)};
+  return{get cat(){return cat},get scale(){return scale},canvas,guide:lead,get guided(){return!!guide},get pet(){return id},m,opts,tick,paint,release,enter,
+    move(x,y){if(x!==m.sx||y!==m.sy)wake();move(x,y)},press(x,y){free();wake(1);press(x,y)},wheel(d){free();wake(1);wheel(d)},
+    act(n){if(shown){free();wake(1);cat.act(n,m)}},
     setScale(n){base=n;n*=PETS[id].size||1;const k=scale/n;scale=n;cat.shift(cat.x*(k-1),cat.y*(k-1));wake()},
-    setPet(n){if(!PETS[n]||n===id)return;wake(1);const o=cat,to=base*(PETS[n].size||1),k=scale/to;id=n;scale=to;bw=0;down=null;cat=PETS[n].make(o.x*k,o.y*k);cat.id=n;wear=null;
+    setPet(n){if(!PETS[n]||n===id)return;free();wake(1);const o=cat,to=base*(PETS[n].size||1),k=scale/to;id=n;scale=to;bw=0;down=null;cat=PETS[n].make(o.x*k,o.y*k);cat.id=n;wear=null;
       for(let i=0;i<9;i++){const a=i/9*TAU;cat.fx.push(fxAt('dust',cat.x,cat.y,9,.5,{vx:Math.cos(a)*34,vy:Math.sin(a)*34,vz:8,r:3}))}},
     // clothes: {hat,face,neck,body}, each the name of a thing in WEAR
     setWear(w){wear=cat.wear=w&&Object.values(w).some(Boolean)?w:null;wake(1)},get wear(){return wear},
-    hide(){show(false);down=null;if(cat.mode==='hang')cat.drop(at(0,size().h)[1])},
+    hide(){free();show(false);down=null;if(cat.mode==='hang')cat.drop(at(0,size().h)[1])},
     isShown:()=>shown,
     start(){if(!on){on=true;prev=performance.now();wake()}},
-    stop(){on=false;cancelAnimationFrame(raf);clearTimeout(timer);raf=timer=0}};
+    stop(){free();on=false;cancelAnimationFrame(raf);clearTimeout(timer);raf=timer=0}};
 }
 /* a still picture of one pet, for menus and icons */
 function portrait(canvas,id,{fit=1,seed=1,wear=null,back=false,head=false}={}){
@@ -2287,12 +2505,12 @@ const BAIT={
 };
 const baitSvg=id=>`<svg xmlns='http://www.w3.org/2000/svg' width='32' height='32'>${BAIT[PETS[id].eats]||BAIT[id]||BAIT[PETS[id].like]||BAIT[PETS[id].kin]}</svg>`;
 const pointerCss=id=>`url("data:image/svg+xml,${encodeURIComponent(baitSvg(id))}") 16 16, auto`;
-root.CursorPets={lang:'en',createPlay,PETS,createPilot,portrait,pointerCss,createHome,Homes,WEAR,GROUPS,TAU,S,C};
+root.CursorPets={lang:'en',createPlay,createLife,PETS,createPilot,portrait,pointerCss,createHome,Homes,WEAR,GROUPS,TAU,S,C};
 })(globalThis);
 </script>
 <script>
 'use strict';
-const {GROUPS,createPlay,WEAR,Homes,createHome,PETS,createPilot,portrait,pointerCss,TAU,S}=CursorPets,$=i=>document.getElementById(i);
+const {GROUPS,createPlay,createLife,WEAR,Homes,createHome,PETS,createPilot,portrait,pointerCss,TAU,S}=CursorPets,$=i=>document.getElementById(i);
 const TEXT={
   en:{get:'Download',close:'Close',app:'The pets walk over your whole desktop, on top of every window. This is a test version: it is free, and not signed with a paid certificate, so your computer warns you the first time.',
     steps:'First-time steps',macT:'Mac app',mac:['Drag Cursor Pets to Applications and open it. Close the warning.','Go to System Settings → Privacy & Security, scroll down and choose Open Anyway.','To let pets react to clicks and scrolling, choose Allow clicks and turn on Cursor Pets under Accessibility. Following works without it.'],
@@ -2300,8 +2518,8 @@ const TEXT={
     extT:'Chrome or Edge extension',ext:['Unzip the file and keep the folder somewhere it can stay.','Open chrome://extensions (edge://extensions in Edge) and turn on Developer mode.','Choose Load unpacked and pick the cursor-pets-extension folder.','Reload the pages you already had open. Choose a pet from the extension’s icon.'],
     safe:'The app uses the mouse only, ignores key presses, and sends nothing anywhere. To change pets or quit, click the cat icon in the menu bar or system tray.',all:'All versions',
     files:{arm64:['Mac, Apple silicon','M1 or later, macOS 13+'],x64:['Mac, Intel','macOS 13+'],win:['Windows','64-bit'],ext:['Chrome or Edge','Extension, web pages only']},
-    title:'Pick who follows your mouse',size:'Size',dark:'Dark page',bait:'Themed pointer',other:'ไทย',kinds:'Kind',ball:'Throw a ball',snack:'Give a snack',aim:'Set a target',fuel:'Fill it up',pal:'Bring a friend',palNow:'Now pick the friend…',palFull:'Two friends is plenty',pals:'Friends',bye:n=>'Send '+n+' home',anyPet:'Surprise me',fold:'Hide panel',unfold:'Show panel',dress:'Dress up',dressed:'Done',strip:'Take it all off',any:'Surprise me',slot:{hat:'Head',face:'Face',neck:'Neck',body:'Body'},put:n=>/s$/.test(n)?'Add '+n:(/^[aeiou]/.test(n)?'Add an ':'Add a ')+n,away:n=>'Put the '+n+' away',send:n=>'Go to the '+n,call:'Come with me',homeHow:'It lives here now and plays on its own. Drag the pet out, or press Come with me, to take it along. Drag the furniture to move it.',pets:'Groups',
-    quad:'Move and it runs after you. Click nearby for a paw, or far away for a leap. Scroll to roll it, drag to lift it, shake to make it dizzy. Leave it alone and it falls asleep.',
+    title:'Pick who follows your mouse',size:'Size',dark:'Dark page',bait:'Themed pointer',roam:'Wander when I rest',other:'ไทย',kinds:'Kind',ball:'Throw a ball',snack:'Give a snack',aim:'Set a target',fuel:'Fill it up',pal:'Bring a friend',palNow:'Now pick the friend…',palFull:'Two friends is plenty',pals:'Friends',bye:n=>'Send '+n+' home',anyPet:'Surprise me',fold:'Hide panel',unfold:'Show panel',dress:'Dress up',dressed:'Done',strip:'Take it all off',any:'Surprise me',slot:{hat:'Head',face:'Face',neck:'Neck',body:'Body'},put:n=>/s$/.test(n)?'Add '+n:(/^[aeiou]/.test(n)?'Add an ':'Add a ')+n,away:n=>'Put the '+n+' away',send:n=>'Go to the '+n,call:'Come with me',homeHow:'It lives here now and plays on its own. Drag the pet out, or press Come with me, to take it along. Drag the furniture to move it.',pets:'Groups',
+    quad:'Move and it runs after you. Click nearby for a paw, or far away for a leap. Scroll to roll it, drag to lift it, shake to make it dizzy. Leave it alone and it wanders off, sniffs about and finds a place to sleep.',
     ride:'It drives after you with real steering, so give it room to turn. Click for a horn, far away for a jump, scroll for a spin. Drag to lift it. Leave it and it parks.',
     odd:'It has no business moving, but here it comes. Click to say hello, far away for a leap, scroll for a somersault. Drag it, drop it, and see what happens.',
     snake:'It slithers after you along the exact path its head took. Click to make it strike, scroll and it bites its tail and rolls away. Drag to dangle it, then let go.',
@@ -2317,8 +2535,8 @@ const TEXT={
     extT:'Extension ใน Chrome หรือ Edge',ext:['แตกไฟล์ zip แล้วเก็บโฟลเดอร์ไว้ในที่ที่จะไม่ลบ','เปิด chrome://extensions (ใน Edge คือ edge://extensions) แล้วเปิด Developer mode','กด Load unpacked แล้วเลือกโฟลเดอร์ cursor-pets-extension','โหลดหน้าเว็บที่เปิดค้างไว้ใหม่ แล้วเลือกตัวละครจากไอคอนของ Extension'],
     safe:'แอปใช้แค่เมาส์ ไม่สนใจคีย์บอร์ด และไม่ส่งข้อมูลไปไหน เปลี่ยนตัวหรือปิดแอปได้ที่ไอคอนแมวบนแถบเมนูหรือมุมขวาล่าง',all:'ดูทุกรุ่น',
     files:{arm64:['Mac ชิป Apple','M1 ขึ้นไป, macOS 13+'],x64:['Mac ชิป Intel','macOS 13+'],win:['Windows','64-bit'],ext:['Chrome หรือ Edge','Extension ใช้บนหน้าเว็บ']},
-    title:'เลือกว่าให้อะไรตามเมาส์',size:'ขนาด',dark:'พื้นมืด',bait:'เมาส์ประจำตัว',other:'English',kinds:'ชนิด',ball:'โยนบอล',snack:'ให้ขนม',aim:'ตั้งเป้า',fuel:'เติมน้ำมัน',pal:'ชวนเพื่อน',palNow:'เลือกเพื่อนได้เลย…',palFull:'ชวนได้ 2 ตัว',pals:'เพื่อนที่มาด้วย',bye:n=>'ส่ง'+n+'กลับบ้าน',anyPet:'สุ่มตัว',fold:'พับแผง',unfold:'เปิดแผง',dress:'แต่งตัว',dressed:'เสร็จแล้ว',strip:'ถอดหมด',any:'สุ่มชุดให้',slot:{hat:'หัว',face:'หน้า',neck:'คอ',body:'ตัว'},put:n=>'วาง'+n,away:n=>'เก็บ'+n,send:n=>'ไป'+n,call:'เรียกมาด้วยกัน',homeHow:'ตอนนี้มันอยู่บ้านและเล่นเอง ลากตัวมันออกมา หรือกดเรียกมาด้วยกัน เพื่อพาไปต่อ ลากที่พักเพื่อย้ายที่',pets:'หมวด',
-    quad:'ขยับเมาส์แล้วมันจะวิ่งตาม คลิกใกล้ ๆ ให้ยื่นอุ้งเท้า คลิกไกลให้กระโดด เลื่อนล้อให้กลิ้ง ลากเพื่ออุ้ม เขย่าให้มึน ปล่อยไว้เฉย ๆ เดี๋ยวก็หลับ',
+    title:'เลือกว่าให้อะไรตามเมาส์',size:'ขนาด',dark:'พื้นมืด',roam:'เดินเล่นเองตอนเมาส์นิ่ง',bait:'เมาส์ประจำตัว',other:'English',kinds:'ชนิด',ball:'โยนบอล',snack:'ให้ขนม',aim:'ตั้งเป้า',fuel:'เติมน้ำมัน',pal:'ชวนเพื่อน',palNow:'เลือกเพื่อนได้เลย…',palFull:'ชวนได้ 2 ตัว',pals:'เพื่อนที่มาด้วย',bye:n=>'ส่ง'+n+'กลับบ้าน',anyPet:'สุ่มตัว',fold:'พับแผง',unfold:'เปิดแผง',dress:'แต่งตัว',dressed:'เสร็จแล้ว',strip:'ถอดหมด',any:'สุ่มชุดให้',slot:{hat:'หัว',face:'หน้า',neck:'คอ',body:'ตัว'},put:n=>'วาง'+n,away:n=>'เก็บ'+n,send:n=>'ไป'+n,call:'เรียกมาด้วยกัน',homeHow:'ตอนนี้มันอยู่บ้านและเล่นเอง ลากตัวมันออกมา หรือกดเรียกมาด้วยกัน เพื่อพาไปต่อ ลากที่พักเพื่อย้ายที่',pets:'หมวด',
+    quad:'ขยับเมาส์แล้วมันจะวิ่งตาม คลิกใกล้ ๆ ให้ยื่นอุ้งเท้า คลิกไกลให้กระโดด เลื่อนล้อให้กลิ้ง ลากเพื่ออุ้ม เขย่าให้มึน ปล่อยไว้เฉย ๆ มันจะเดินเล่น ดมนู่นนี่ แล้วหาที่นอนเอง',
     ride:'เลี้ยวแบบมีวงเลี้ยวจริง เผื่อที่ให้มันกลับตัวหน่อย คลิกให้บีบแตร คลิกไกลให้กระโดด เลื่อนล้อให้หมุน ลากเพื่อยกขึ้น ปล่อยไว้จะจอดพัก',
     odd:'ปกติไม่ควรขยับได้ แต่ก็มาแล้ว คลิกให้ทักทาย คลิกไกลให้กระโจน เลื่อนล้อให้ตีลังกา ลองลากแล้วปล่อยดู',
     snake:'เลื้อยตามรอยหัวตัวเองเป๊ะ คลิกให้ฉก เลื่อนล้อแล้วมันจะงับหางกลิ้งเป็นวง ลากเพื่อหิ้ว แล้วลองปล่อยดู',
@@ -2344,13 +2562,14 @@ pilot.opts.dropped=(x,y)=>{if(!home.kind)return false;if(home.hit(x,y+20)||home.
 /* toys, and up to two friends that walk along */
 const play=createPlay($('toy'),pilot,()=>({w:innerWidth,top:0,bottom:document.querySelector('.ui').getBoundingClientRect().top-6}));
 const ready=()=>{if(home.live){home.call();words()}};
-$('ball').onclick=()=>{const b=$('ball').getBoundingClientRect();ready();play.ball(b.left+b.width/2,b.top)};
+const life=createLife({pilots:()=>[pilot,...pals.map(p=>p.pilot)],area:()=>({w:innerWidth,top:0,bottom:document.querySelector('.ui').getBoundingClientRect().top-6})});life.attach(pilot);
+$('ball').onclick=()=>{const b=$('ball').getBoundingClientRect();ready();play.ball(b.left+b.width/2,b.top);life.ball(play)};
 $('snack').onclick=()=>{ready();play.snack()};
 const pals=[];let asking=false;
 const besides=i=>[(i?1:-1)*36*+$('size').value,14*+$('size').value];
 const together=(x,y)=>pals.forEach((p,i)=>{const o=besides(i);p.pilot.move(clampTo(x+o[0],0,innerWidth),clampTo(y+o[1],0,innerHeight))});
 const savePals=()=>keep.set('pals',JSON.stringify(pals.map(p=>p.id)));
-function invite(id){if(pals.length>1)return;const c=document.createElement('canvas');c.className='pal';$('stage').before(c);const p=createPilot(c,{size:()=>({w:innerWidth,h:innerHeight}),scale:+$('size').value,pet:id,hidden:true,saver:true});p.setWear(outfit(id));pals.push({id,pilot:p,canvas:c});p.start();together(pilot.m.sx,pilot.m.sy);savePals()}
+function invite(id){if(pals.length>1)return;const c=document.createElement('canvas');c.className='pal';$('stage').before(c);const p=createPilot(c,{size:()=>({w:innerWidth,h:innerHeight}),scale:+$('size').value,pet:id,hidden:true,saver:true});p.setWear(outfit(id));life.attach(p);pals.push({id,pilot:p,canvas:c});p.start();together(pilot.m.sx,pilot.m.sy);savePals()}
 function goHome(p){p.pilot.stop();p.canvas.remove();pals.splice(pals.indexOf(p),1);savePals()}
 function friends(){const T=TEXT[lang],full=pals.length>1;$('pal').textContent=full?T.palFull:asking?T.palNow:T.pal;$('pal').disabled=full;$('pal').setAttribute('aria-pressed',asking);$('pals').setAttribute('aria-label',T.pals);
   $('pals').replaceChildren(...pals.map(p=>{const b=document.createElement('button'),c=document.createElement('canvas');c.width=c.height=34*Math.min(3,Math.ceil(devicePixelRatio||1));b.title=T.bye(PETS[p.id][lang]);b.setAttribute('aria-label',b.title);b.append(c);portrait(c,p.id,{fit:1.02,wear:outfit(p.id)});b.onclick=()=>{goHome(p);friends()};return b}))}
@@ -2405,6 +2624,8 @@ function words(){
   $('acts').replaceChildren(...PETS[id].acts.map(([n,en,th])=>{const b=document.createElement('button');b.textContent=lang==='th'?th:en;b.dataset.act=n;b.onclick=()=>{if(play.on&&n!=='say')play.stop();pilot.act(n);if(n==='dance'||n==='say')pals.forEach((p,i)=>setTimeout(()=>p.pilot.act(n),n==='say'?350*(i+1):0))};return b}));
 }
 if(keep.get('bait')==='0')$('bait').checked=false;
+if(keep.get('roam')==='0')life.on=$('roam').checked=false;
+$('roam').onchange=e=>{life.on=e.target.checked;keep.set('roam',life.on?'1':'0')};
 bait();wearNow();words();
 if(os)$('d'+os).open=true;
 $('bait').onchange=e=>{keep.set('bait',e.target.checked?'1':'0');bait()};
@@ -2426,7 +2647,7 @@ addEventListener('blur',()=>pilot.release(true));
 addEventListener('wheel',e=>{if(!e.ctrlKey&&!isUI(e))pilot.wheel(e.deltaMode?e.deltaY*30:e.deltaY)},{passive:true});
 pilot.start();
 try{for(const id of JSON.parse(keep.get('pals'))||[])if(PETS[id])invite(id)}catch{}friends();
-window.__pilot=pilot;window.__home=home;window.__play=play;window.__pals=pals;
+window.__pilot=pilot;window.__home=home;window.__play=play;window.__life=life;window.__pals=pals;
 
 /* __sheet('dog','walk,sit') in the console: poses from eight headings, for checking the drawing */
 window.__sheet=(id,only,z=2.35)=>{
